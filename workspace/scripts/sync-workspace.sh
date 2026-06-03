@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Rsync /sandbox/.hermes → /sandbox/repos/blueprint/workspace with secret excludes.
+set -euo pipefail
+
+WORKSPACE="${WORKSPACE:-/sandbox/.hermes}"
+DEST="${DEST:-/sandbox/repos/blueprint/workspace}"
+
+mkdir -p "$DEST"
+
+rsync -a --delete \
+  --exclude '/repos/' \
+  --exclude '/projects/' \
+  --exclude '/tmp/' \
+  --exclude '.env' \
+  --exclude '*.sqlite' \
+  --exclude '*.db' \
+  --exclude '*.log' \
+  --exclude '*secret*' \
+  --exclude '*token*' \
+  --exclude '*credential*' \
+  --exclude '.tick.lock' \
+  --exclude 'gateway.pid' \
+  --exclude 'gateway.lock' \
+  --exclude 'runtime/' \
+  --exclude 'cache/' \
+  --exclude 'image_cache/' \
+  --exclude 'audio_cache/' \
+  "$WORKSPACE/" "$DEST/"
+
+echo "Synced $WORKSPACE → $DEST"
