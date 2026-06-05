@@ -1,0 +1,66 @@
+{
+  "updated_at": "2026-06-05T02:12:28.357607",
+  "platforms": {
+    "slack": [
+      {
+        "id": "C0B741YC2T0:1780487230.867319",
+        "name": "C0B741YC2T0 / topic 1780487230.867319",
+        "type": "group",
+        "thread_id": "1780487230.867319"
+      },
+      {
+        "id": "C0B741YC2T0:1780487516.364199",
+        "name": "C0B741YC2T0 / topic 1780487516.364199",
+        "type": "group",
+        "thread_id": "1780487516.364199"
+      },
+      {
+        "id": "D0AQUPCS6BH:1780321387.125439",
+        "name": "D0AQUPCS6BH / topic 1780321387.125439",
+        "type": "dm",
+        "thread_id": "1780321387.125439"
+      },
+      {
+        "id": "C0B741YC2T0:1780487746.753489",
+        "name": "C0B741YC2T0 / topic 1780487746.753489",
+        "type": "group",
+        "thread_id": "1780487746.753489"
+      },
+      {
+        "id": "C0B741YC2T0:1780488433.947869",
+        "name": "C0B741YC2T0 / topic 1780488433.947869",
+        "type": "group",
+        "thread_id": "1780488433.947869"
+      },
+      {
+        "id": "D0AQUPCS6BH:1780539761.928969",
+        "name": "D0AQUPCS6BH / topic 1780539761.928969",
+        "type": "dm",
+        "thread_id": "1780539761.928969"
+      }
+    ],
+    "telegram": [],
+    "discord": [],
+    "whatsapp": [],
+    "signal": [],
+    "mattermost": [],
+    "matrix": [],
+    "homeassistant": [],
+    "email": [],
+    "sms": [],
+    "dingtalk": [],
+    "msgraph_webhook": [],
+    "feishu": [],
+    "wecom": [],
+    "wecom_callback": [],
+    "weixin": [],
+    "bluebubbles": [],
+    "qqbot": [],
+    "yuanbao": [],
+    "google_chat": [],
+    "irc": [],
+    "line": [],
+    "simplex": [],
+    "teams": []
+  }
+}
