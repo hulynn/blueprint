@@ -1,0 +1,155 @@
+# Workspace → Public Repo Sync (with Secret Guardrails)
+
+Patterns for automated workspace mirroring to public repos, as used in
+blueprint-sync cron jobs. Covers rsync emulation, secret scanning, and
+exclude-list management.
+
+## Python rsync Emulation
+
+When `rsync` is unavailable (common in sandboxes/containers without root),
+replicate `rsync -a --delete --exclude ...` with Python stdlib:
+
+```python
+import os, shutil, filecmp, fnmatch
+
+EXCLUDE_DIRS = {'repos', 'projects', 'tmp', 'runtime', 'cache', '__pycache__'}
+EXCLUDE_GLOBS = ['*.env', '*.sqlite', '*.db', '*.db-wal', '*.db-shm',
+                 '*.log', '*secret*', '*token*', '*credential*',
+                 '*.bak', '*.bak.*', '*.pyc']
+EXCLUDE_EXACT = {'.tick.lock', 'gateway.pid', 'gateway.lock', 'auth.lock',
+                 'gateway_state.json', '.update_check', '.config-hash',
+                 '.skills_prompt_snapshot.json'}
+
+def should_exclude(name, is_dir=False):
+    if name in EXCLUDE_EXACT:
+        return True
+    if is_dir and name in EXCLUDE_DIRS:
+        return True
+    for pat in EXCLUDE_GLOBS:
+        if fnmatch.fnmatch(name.lower(), pat):
+            return True
+    return False
+
+def sync_dirs(src, dst):
+    """Mirror src → dst with --delete semantics."""
+    changes = []
+    os.makedirs(dst, exist_ok=True)
+
+    # Phase 1: Copy new/modified files
+    for dirpath, dirnames, filenames in os.walk(src):
+        dirnames[:] = [d for d in dirnames if not should_exclude(d, is_dir=True)]
+        rel_dir = os.path.relpath(dirpath, src)
+        dest_dir = os.path.join(dst, rel_dir) if rel_dir != '.' else dst
+        os.makedirs(dest_dir, exist_ok=True)
+        for fname in filenames:
+            if should_exclude(fname):
+                continue
+            src_file = os.path.join(dirpath, fname)
+            dst_file = os.path.join(dest_dir, fname)
+            if not os.path.exists(dst_file):
+                shutil.copy2(src_file, dst_file)
+                changes.append(f"A {os.path.join(rel_dir, fname)}")
+            elif not filecmp.cmp(src_file, dst_file, shallow=False):
+                shutil.copy2(src_file, dst_file)
+                changes.append(f"M {os.path.join(rel_dir, fname)}")
+
+    # Phase 2: Delete files in dst not in src (--delete)
+    for dirpath, dirnames, filenames in os.walk(dst):
+        rel_dir = os.path.relpath(dirpath, dst)
+        src_dir = os.path.join(src, rel_dir) if rel_dir != '.' else src
+        dirnames[:] = [d for d in dirnames if not should_exclude(d, is_dir=True)]
+        for fname in filenames:
+            if should_exclude(fname):
+                continue
+            if not os.path.exists(os.path.join(src_dir, fname)):
+                os.remove(os.path.join(dirpath, fname))
+                changes.append(f"D {os.path.join(rel_dir, fname)}")
+        for dname in list(dirnames):
+            if not os.path.exists(os.path.join(src_dir, dname)):
+                shutil.rmtree(os.path.join(dirpath, dname))
+                changes.append(f"D {os.path.join(rel_dir, dname)}/")
+                dirnames.remove(dname)
+    return changes
+```
+
+## Pre-Commit Secret Scanning
+
+Always scan the staged diff before committing to a public repo:
+
+```python
+import re
+
+SECRET_PATTERNS = [
+    (r'sk-[a-zA-Z0-9]{20,}', 'Inference API key (sk-...)'),
+    (r'xox[bp]-[a-zA-Z0-9\-]{20,}', 'Slack token'),
+    (r'ghp_[a-zA-Z0-9]{30,}', 'GitHub PAT'),
+    (r'-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----', 'Private key'),
+    (r'AKIA[0-9A-Z]{16}', 'AWS Access Key'),
+]
+
+def scan_for_secrets(directory):
+    """Walk directory, return list of (file, description) tuples."""
+    findings = []
+    for dirpath, _, filenames in os.walk(directory):
+        for fname in filenames:
+            fpath = os.path.join(dirpath, fname)
+            try:
+                with open(fpath, 'r', errors='ignore') as f:
+                    content = f.read()
+            except:
+                continue
+            for pattern, desc in SECRET_PATTERNS:
+                matches = re.findall(pattern, content)
+                # Filter obvious placeholders (all x's, all dots, etc.)
+                real = [m for m in matches
+                        if isinstance(m, str)
+                        and not all(c in 'x.' for c in m[3:])]
+                if real:
+                    findings.append((os.path.relpath(fpath, directory), desc))
+    return findings
+```
+
+### Known false positives to filter:
+- `sk-xxx...xxxx` — documentation placeholders
+- `ghp_...` (short) — truncated examples in skill docs
+- Patterns inside markdown code fences that are clearly examples
+
+### Redaction pattern for config files:
+```python
+# Redact real keys before commit
+content = re.sub(r'(api_key:\s*")[^"]+(")', r'\1REDACTED\2', content)
+```
+
+## Exclude List — Common Runtime Artifacts
+
+These appear in Hermes workspaces and should be excluded from public sync:
+
+| Pattern | Why |
+|---------|-----|
+| `*.db-wal`, `*.db-shm` | SQLite journal files (may contain session data) |
+| `auth.lock` | Runtime lock file |
+| `gateway_state.json` | Runtime state |
+| `.update_check` | Update timestamp |
+| `.config-hash` | Config cache |
+| `*.bak`, `*.bak.*` | Editor/config backups (may contain secrets) |
+| `__pycache__/`, `*.pyc` | Python bytecode |
+| `.skills_prompt_snapshot.json` | Internal cache |
+| `.tirith-install-failed` | Runtime flag |
+| `config.yaml` | **Must be redacted** — often contains API keys |
+
+## Network Push Failures in Sandboxes
+
+Common failure modes when pushing from sandboxed environments:
+- **HTTPS 403 CONNECT tunnel** — proxy blocks outbound GitHub connections
+- **SSH "Permission denied (publickey)"** — no SSH key configured in sandbox
+- **Resolution:** commit locally, record in daily memory, push when network
+  available. Do NOT partially push or force push.
+
+## Workflow
+
+1. Run sync (rsync or Python emulation)
+2. Remove runtime artifacts missed by excludes
+3. Scan staged content for secrets → abort if found
+4. Redact known config files (api_key fields)
+5. `git add -A && git commit`
+6. Push (with graceful failure handling for network issues)

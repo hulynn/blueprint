@@ -1,0 +1,98 @@
+{
+  "python": [
+    {
+      "repo": "mvanhorn/last30days-skill",
+      "description": "AI agent skill that researches any topic across Reddit, X, YouTube, HN, Polymarket, and the web - then synthesizes a grounded summary",
+      "total_stars": "30,964",
+      "stars_today": "1,111"
+    },
+    {
+      "repo": "NousResearch/hermes-agent",
+      "description": "The agent that grows with you",
+      "total_stars": "185,928",
+      "stars_today": "1,112"
+    },
+    {
+      "repo": "RyanCodrai/turbovec",
+      "description": "A vector index built on TurboQuant, written in Rust with Python bindings",
+      "total_stars": "7,168",
+      "stars_today": "1,554"
+    },
+    {
+      "repo": "HunxByts/GhostTrack",
+      "description": "Useful tool to track location or mobile number",
+      "total_stars": "13,727",
+      "stars_today": "28"
+    },
+    {
+      "repo": "roboflow/supervision",
+      "description": "We write your reusable computer vision tools. \ud83d\udc9c",
+      "total_stars": "41,499",
+      "stars_today": "957"
+    }
+  ],
+  "typescript": [
+    {
+      "repo": "lfnovo/open-notebook",
+      "description": "An Open Source implementation of Notebook LM with more flexibility and features",
+      "total_stars": "27,249",
+      "stars_today": "554"
+    },
+    {
+      "repo": "yikart/AiToEarn",
+      "description": "Let's use AI to Earn!",
+      "total_stars": "18,748",
+      "stars_today": "183"
+    },
+    {
+      "repo": "Crosstalk-Solutions/project-nomad",
+      "description": "Project N.O.M.A.D, is a self-contained, offline survival computer packed with critical tools, knowledge, and AI to keep you informed and empowered\u2014anytime, anywhere.",
+      "total_stars": "29,720",
+      "stars_today": "309"
+    },
+    {
+      "repo": "refactoringhq/tolaria",
+      "description": "Desktop app to manage markdown knowledge bases",
+      "total_stars": "12,871",
+      "stars_today": "245"
+    },
+    {
+      "repo": "withastro/flue",
+      "description": "The sandbox agent framework.",
+      "total_stars": "4,779",
+      "stars_today": "69"
+    }
+  ],
+  "rust": [
+    {
+      "repo": "aaif-goose/goose",
+      "description": "an open source, extensible AI agent that goes beyond code suggestions - install, execute, edit, and test with any LLM",
+      "total_stars": "47,506",
+      "stars_today": "322"
+    },
+    {
+      "repo": "microsoft/pg_durable",
+      "description": "PostgreSQL in-database durable execution",
+      "total_stars": "1,454",
+      "stars_today": "316"
+    },
+    {
+      "repo": "tw93/Pake",
+      "description": "\ud83e\udd31\ud83c\udffb Turn any webpage into a desktop app with one command.",
+      "total_stars": "50,102",
+      "stars_today": "68"
+    },
+    {
+      "repo": "microsoft/mxc",
+      "description": "Policy-driven, layered isolation and containment",
+      "total_stars": "709",
+      "stars_today": "211"
+    },
+    {
+      "repo": "nearai/ironclaw",
+      "description": "IronClaw is an Agent OS focused on privacy, security and extensibility",
+      "total_stars": "12,419",
+      "stars_today": "13"
+    }
+  ]
+}

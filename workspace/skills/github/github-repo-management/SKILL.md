@@ -501,6 +501,18 @@ for g in json.load(sys.stdin):
     print(f\"  {g['id']}  {g['description'] or '(no desc)':40}  {files}\")"
 ```
 
+## 11. Workspace → Public Repo Sync (Automated Mirroring)
+
+For automated sync of workspace directories to public repos (e.g. cron-based
+blueprint publishing), see `references/workspace-sync-guardrails.md`. Covers:
+- Python rsync emulation (when `rsync` isn't installed)
+- Pre-commit secret scanning patterns
+- Config file redaction
+- Runtime artifact exclude lists
+- Network failure handling in sandboxed environments
+
+---
+
 ## Quick Reference Table
 
 | Action | gh | git + curl |

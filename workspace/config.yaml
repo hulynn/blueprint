@@ -2,8 +2,8 @@ _config_version: 12
 model:
   default: aws/anthropic/bedrock-claude-opus-4-6
   provider: custom
-  base_url: "https://inference-api.nvidia.com/v1"
-  api_key: "REDACTED"
+  base_url: https://inference-api.nvidia.com/v1
+  api_key: REDACTED
 terminal:
   backend: local
   timeout: 180
@@ -46,6 +46,8 @@ platforms:
       host: 127.0.0.1
   slack:
     enabled: true
-
 slack:
   require_mention: false
+onboarding:
+  seen:
+    busy_input_prompt: true

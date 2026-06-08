@@ -21,6 +21,18 @@ rsync -a --delete \
   --exclude '.tick.lock' \
   --exclude 'gateway.pid' \
   --exclude 'gateway.lock' \
+  --exclude 'auth.lock' \
+  --exclude 'gateway_state.json' \
+  --exclude '.update_check' \
+  --exclude '.config-hash' \
+  --exclude '*.db-wal' \
+  --exclude '*.db-shm' \
+  --exclude '*.bak' \
+  --exclude '*.bak.*' \
+  --exclude '__pycache__/' \
+  --exclude '*.pyc' \
+  --exclude '.skills_prompt_snapshot.json' \
+  --exclude '.tirith-install-failed' \
   --exclude 'runtime/' \
   --exclude 'cache/' \
   --exclude 'image_cache/' \
