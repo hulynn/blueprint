@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-06-08T02:12:49.847819",
+  "updated_at": "2026-06-09T02:13:32.294382",
   "platforms": {
     "slack": [
       {
@@ -37,6 +37,18 @@
         "name": "D0AQUPCS6BH / topic 1780539761.928969",
         "type": "dm",
         "thread_id": "1780539761.928969"
+      },
+      {
+        "id": "D0AQUPCS6BH:1780653095.641959",
+        "name": "D0AQUPCS6BH / topic 1780653095.641959",
+        "type": "dm",
+        "thread_id": "1780653095.641959"
+      },
+      {
+        "id": "C0B741YC2T0:1780914880.598609",
+        "name": "C0B741YC2T0 / topic 1780914880.598609",
+        "type": "group",
+        "thread_id": "1780914880.598609"
       }
     ],
     "telegram": [],

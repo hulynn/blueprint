@@ -12,7 +12,8 @@ replicate `rsync -a --delete --exclude ...` with Python stdlib:
 ```python
 import os, shutil, filecmp, fnmatch
 
-EXCLUDE_DIRS = {'repos', 'projects', 'tmp', 'runtime', 'cache', '__pycache__'}
+EXCLUDE_DIRS = {'repos', 'projects', 'tmp', 'runtime', 'cache', '__pycache__',
+                'image_cache', 'audio_cache'}
 EXCLUDE_GLOBS = ['*.env', '*.sqlite', '*.db', '*.db-wal', '*.db-shm',
                  '*.log', '*secret*', '*token*', '*credential*',
                  '*.bak', '*.bak.*', '*.pyc']
@@ -72,6 +73,10 @@ def sync_dirs(src, dst):
     return changes
 ```
 
+**Important:** The original `sync-workspace.sh` excludes `*.db` but NOT `*.db-wal`
+or `*.db-shm` — `fnmatch.fnmatch('state.db-wal', '*.db')` returns `False` because
+the suffix continues past `.db`. Always include `*.db-wal` and `*.db-shm` explicitly.
+
 ## Pre-Commit Secret Scanning
 
 Always scan the staged diff before committing to a public repo:
@@ -81,7 +86,7 @@ import re
 
 SECRET_PATTERNS = [
     (r'sk-[a-zA-Z0-9]{20,}', 'Inference API key (sk-...)'),
-    (r'xox[bp]-[a-zA-Z0-9\-]{20,}', 'Slack token'),
+    (r'xox[bpar]-[a-zA-Z0-9\-]{20,}', 'Slack token'),
     (r'ghp_[a-zA-Z0-9]{30,}', 'GitHub PAT'),
     (r'-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----', 'Private key'),
     (r'AKIA[0-9A-Z]{16}', 'AWS Access Key'),
@@ -109,16 +114,54 @@ def scan_for_secrets(directory):
     return findings
 ```
 
+### ⚠️ CRITICAL PITFALL: Terminal Display Truncation Hides Real Secrets
+
+**Problem:** Python `repr()` and terminal output truncate long strings with
+`...`, making REAL API keys look like redacted placeholders.
+
+Example: a 25-character key `REDACTED` displays as
+`'sk-qXn...QsrA'` in terminal output and `repr()`. This looks like a
+placeholder but is a LIVE SECRET.
+
+**How to detect this:**
+1. **Never trust visual inspection** of `grep` or terminal output for secret scanning.
+2. **Always check byte length**: `len(match)` — a real key is 20+ chars after `sk-`.
+3. **Use raw bytes when uncertain**: `open(path, 'rb')` and inspect hex.
+4. **The regex is authoritative**: if `sk-[a-zA-Z0-9]{20,}` matches, it's a
+   real key regardless of how it renders in your terminal or log output.
+
+```python
+# WRONG — looks safe because terminal shows 'sk-qXn...QsrA'
+# CORRECT — check the actual match length
+for match in re.finditer(r'sk-[a-zA-Z0-9]{20,}', content):
+    key = match.group()
+    # This is ALWAYS a real key if it matched the 20+ char regex
+    # The '...' you see in output is terminal truncation, not literal dots
+    print(f"REAL KEY FOUND: length={len(key)}")
+```
+
 ### Known false positives to filter:
-- `sk-xxx...xxxx` — documentation placeholders
+- `sk-xxx...xxxx` — documentation placeholders (contains literal dots + only x chars)
 - `ghp_...` (short) — truncated examples in skill docs
 - Patterns inside markdown code fences that are clearly examples
+- **BUT**: if `re.findall(r'sk-[a-zA-Z0-9]{20,}', text)` matches, the dots
+  you see in output are NOT in the actual string — they're display artifacts
 
 ### Redaction pattern for config files:
 ```python
-# Redact real keys before commit
-content = re.sub(r'(api_key:\s*")[^"]+(")', r'\1REDACTED\2', content)
+# Redact real keys before commit — works on both quoted and unquoted values
+content = re.sub(r'(api_key:\s*"?)[^"\n]+(\"?)', r'\1REDACTED\2', content)
+
+# Or target a specific known key directly
+content = content.replace(real_key_value, "REDACTED")
 ```
+
+### Session files contain secrets too
+
+Session JSONL/JSON files record full tool call history, which includes
+config file contents from previous runs. Always scan `sessions/` directory
+for leaked secrets — they regularly contain API keys from past `read_file`
+or `patch` tool calls that read/modified config files.
 
 ## Exclude List — Common Runtime Artifacts
 
@@ -136,6 +179,7 @@ These appear in Hermes workspaces and should be excluded from public sync:
 | `.skills_prompt_snapshot.json` | Internal cache |
 | `.tirith-install-failed` | Runtime flag |
 | `config.yaml` | **Must be redacted** — often contains API keys |
+| `image_cache/`, `audio_cache/` | Binary caches (large, no value) |
 
 ## Network Push Failures in Sandboxes
 
@@ -144,12 +188,16 @@ Common failure modes when pushing from sandboxed environments:
 - **SSH "Permission denied (publickey)"** — no SSH key configured in sandbox
 - **Resolution:** commit locally, record in daily memory, push when network
   available. Do NOT partially push or force push.
+- Both failures are persistent in the current sandbox config (confirmed on
+  2026-06-05 and 2026-06-08). Commits accumulate locally and must be pushed
+  when network access is restored.
 
 ## Workflow
 
-1. Run sync (rsync or Python emulation)
-2. Remove runtime artifacts missed by excludes
-3. Scan staged content for secrets → abort if found
-4. Redact known config files (api_key fields)
+1. Run sync (rsync or Python emulation with expanded exclude list)
+2. Remove runtime artifacts missed by excludes (post-sync cleanup pass)
+3. Scan staged content for secrets using regex on raw file bytes → abort if found
+4. Redact known config files (api_key fields) + session files containing keys
 5. `git add -A && git commit`
 6. Push (with graceful failure handling for network issues)
+7. If push fails, record in daily memory file for manual follow-up
