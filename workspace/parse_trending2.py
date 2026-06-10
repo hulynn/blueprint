@@ -1,52 +1,56 @@
 import re
 
-with open('/sandbox/.hermes/trending_rust.html', 'r', encoding='utf-8') as f:
+with open('/sandbox/.hermes/trending.html', 'r') as f:
     html = f.read()
 
-articles = re.split(r'<article class="Box-row">', html)[1:]
+# Find all article/repo blocks
+articles = re.findall(r'<article class="Box-row">(.*?)</article>', html, re.DOTALL)
 
-results = []
-for i, article in enumerate(articles[:10]):
-    # Find the h2 with the repo link - pattern: /owner/repo
-    href_match = re.search(r'<h2[^>]*>\s*<a\s+href="(/[^/]+/[^/"]+)"', article, re.DOTALL)
-    if not href_match:
-        # Broader: find first link that looks like /owner/repo (exactly 2 segments)
-        all_hrefs = re.findall(r'href="(/[^"]+)"', article)
-        for h in all_hrefs:
-            parts = h.strip('/').split('/')
-            if len(parts) == 2:
-                href_match = h
-                break
-        if isinstance(href_match, str):
-            repo_path = href_match
+repos = []
+for article in articles[:7]:
+    # Get repo name from the h2 > a link which has the pattern /owner/repo
+    h2_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="/([^"?]+)"[^>]*>.*?</a>.*?</h2>', article, re.DOTALL)
+    if not h2_match:
+        # Try another pattern - look for the span with repo name
+        spans = re.findall(r'<span class="text-normal">\s*([^<]+)\s*</span>\s*/\s*<a[^>]*>([^<]+)</a>', article, re.DOTALL)
+        if spans:
+            repo_name = f"{spans[0][0].strip()}/{spans[0][1].strip()}"
         else:
-            repo_path = "/unknown"
+            # Try to find from inline link pattern
+            repo_links = re.findall(r'href="/([a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)"', article)
+            repo_name = repo_links[0] if repo_links else "N/A"
     else:
-        repo_path = href_match.group(1).strip()
+        repo_name = h2_match.group(1).strip()
     
-    repo_url = f"https://github.com{repo_path}"
-    repo_name = repo_path.lstrip('/')
+    # Get description
+    desc_match = re.search(r'<p class="col-9 color-fg-muted my-1 pr-4">\s*(.*?)\s*</p>', article, re.DOTALL)
+    description = desc_match.group(1).strip() if desc_match else "No description"
+    description = re.sub(r'<[^>]+>', '', description)
+    description = description.replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>').replace('&#39;', "'").replace('&quot;', '"')
+    description = ' '.join(description.split())
     
-    desc_match = re.search(r'<p class="col-9[^"]*"[^>]*>(.*?)</p>', article, re.DOTALL)
-    description = ""
-    if desc_match:
-        description = re.sub(r'<[^>]+>', '', desc_match.group(1)).strip()
-        description = description.replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>')
+    # Get total stars - look for the /stargazers link
+    stars_match = re.search(r'/stargazers[^>]*>.*?</svg>\s*([\d,]+)\s*</a>', article, re.DOTALL)
+    if not stars_match:
+        # Try another pattern
+        stars_match = re.search(r'(?:octicon-star|svg).*?([\d,]+)\s*</a>', article, re.DOTALL)
+    total_stars = stars_match.group(1).strip() if stars_match else "N/A"
     
-    stars_today_match = re.search(r'(\d[\d,]*)\s+stars?\s+today', article)
-    stars_today = stars_today_match.group(1) if stars_today_match else "N/A"
+    # Get stars today
+    today_match = re.search(r'([\d,]+)\s*stars today', article)
+    stars_today = today_match.group(1).strip() if today_match else "N/A"
     
-    results.append({
-        'rank': i + 1,
+    repos.append({
         'name': repo_name,
         'description': description,
-        'stars_today': stars_today,
-        'url': repo_url
+        'total_stars': total_stars,
+        'stars_today': stars_today
     })
 
-for r in results:
-    print(f"#{r['rank']}: {r['name']}")
-    print(f"   Description: {r['description']}")
-    print(f"   Stars today: {r['stars_today']}")
-    print(f"   URL: {r['url']}")
-    print()
+print("GitHub Trending Python Repositories (Today)")
+print("=" * 80)
+for i, r in enumerate(repos, 1):
+    print(f"\n{i}. {r['name']}")
+    print(f"   Description: {r['description'][:200]}")
+    print(f"   Total Stars: {r['total_stars']} | Stars Today: {r['stars_today']}")
+    print("-" * 80)

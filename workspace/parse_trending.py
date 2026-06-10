@@ -1,54 +1,45 @@
 import re
-from html import unescape
 
-def parse_trending(filepath, lang):
-    with open(filepath, 'r', encoding='utf-8') as f:
-        html = f.read()
-    
-    articles = re.findall(r'<article class="Box-row".*?</article>', html, re.DOTALL)
-    
-    results = []
-    for article in articles[:5]:
-        name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="(/[^"]+)"', article, re.DOTALL)
-        if name_match:
-            repo_path = name_match.group(1).strip('/')
-        else:
-            repo_path = "Unknown"
-        
-        desc_match = re.search(r'<p class="col-9[^"]*"[^>]*>(.*?)</p>', article, re.DOTALL)
-        if desc_match:
-            description = unescape(desc_match.group(1).strip())
-        else:
-            description = "No description"
-        
-        star_match = re.findall(r'<a[^>]*href="[^"]*stargazers[^"]*"[^>]*>\s*([\d,]+)\s*</a>', article, re.DOTALL)
-        if not star_match:
-            star_match = re.findall(r'class="octicon octicon-star".*?</svg>\s*([\d,]+)', article, re.DOTALL)
-        
-        total_stars = star_match[0].strip() if star_match else "N/A"
-        
-        today_match = re.search(r'([\d,]+)\s*stars\s*today', article)
-        today_stars = today_match.group(1) if today_match else "N/A"
-        
-        results.append({
-            'repo': repo_path,
-            'description': description,
-            'total_stars': total_stars,
-            'today_stars': today_stars
-        })
-    
-    return results
+with open('/sandbox/.hermes/trending.html', 'r') as f:
+    html = f.read()
 
-for lang, filename in [('Python', 'trending_python.html'), ('TypeScript', 'trending_typescript.html'), ('Rust', 'trending_rust.html')]:
-    print("")
-    print("=" * 60)
-    print("  TRENDING " + lang.upper() + " REPOSITORIES (Today)")
-    print("=" * 60)
-    repos = parse_trending('/sandbox/.hermes/' + filename, lang)
-    for i, r in enumerate(repos, 1):
-        print("")
-        print("  " + str(i) + ". " + r['repo'])
-        print("     Stars: " + r['total_stars'] + " total | " + r['today_stars'] + " stars today")
-        print("     " + r['description'][:120])
-    if not repos:
-        print("  No repos found - HTML structure may have changed")
+# Find all article/repo blocks
+# Repos are in <article> tags
+articles = re.findall(r'<article class="Box-row">(.*?)</article>', html, re.DOTALL)
+
+repos = []
+for article in articles[:7]:
+    # Get repo name (owner/name)
+    name_match = re.search(r'href="/([^"]+)"', article)
+    repo_name = name_match.group(1).strip() if name_match else "N/A"
+    
+    # Get description
+    desc_match = re.search(r'<p class="col-9 color-fg-muted my-1 pr-4">\s*(.*?)\s*</p>', article, re.DOTALL)
+    description = desc_match.group(1).strip() if desc_match else "No description"
+    # Clean HTML entities
+    description = description.replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>').replace('&#39;', "'").replace('&quot;', '"')
+    
+    # Get total stars
+    stars_match = re.search(r'class="Link--muted d-inline-block mr-3"[^>]*>\s*.*?</svg>\s*([\d,]+)\s*</a>', article, re.DOTALL)
+    if not stars_match:
+        stars_match = re.search(r'stargazers[^>]*>.*?</svg>\s*([\d,]+)\s*</a>', article, re.DOTALL)
+    total_stars = stars_match.group(1).strip() if stars_match else "N/A"
+    
+    # Get stars today
+    today_match = re.search(r'([\d,]+)\s*stars today', article)
+    stars_today = today_match.group(1).strip() if today_match else "N/A"
+    
+    repos.append({
+        'name': repo_name,
+        'description': description,
+        'total_stars': total_stars,
+        'stars_today': stars_today
+    })
+
+print(f"GitHub Trending Python Repositories (Today) - Found {len(articles)} total\n")
+print("=" * 80)
+for i, r in enumerate(repos, 1):
+    print(f"\n{i}. {r['name']}")
+    print(f"   Description: {r['description']}")
+    print(f"   Total Stars: {r['total_stars']} | Stars Today: {r['stars_today']}")
+    print("-" * 80)

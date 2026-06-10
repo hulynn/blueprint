@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-06-09T02:13:32.294382",
+  "updated_at": "2026-06-10T02:13:47.404920",
   "platforms": {
     "slack": [
       {
@@ -49,6 +49,12 @@
         "name": "C0B741YC2T0 / topic 1780914880.598609",
         "type": "group",
         "thread_id": "1780914880.598609"
+      },
+      {
+        "id": "C0ARFANAQCW:1780993187.233739",
+        "name": "C0ARFANAQCW / topic 1780993187.233739",
+        "type": "group",
+        "thread_id": "1780993187.233739"
       }
     ],
     "telegram": [],

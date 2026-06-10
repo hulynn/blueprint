@@ -77,6 +77,12 @@ def sync_dirs(src, dst):
 or `*.db-shm` — `fnmatch.fnmatch('state.db-wal', '*.db')` returns `False` because
 the suffix continues past `.db`. Always include `*.db-wal` and `*.db-shm` explicitly.
 
+**Change detection:** Use `filecmp.cmp(src, dst, shallow=False)` (byte-level
+comparison), NOT `st_mtime` comparison. Mtime checks miss changes when the source
+file was modified but its mtime is older than the destination (e.g. after a
+restore or copy that doesn't preserve timestamps properly). `filecmp.cmp` with
+`shallow=False` always gives the ground truth.
+
 ## Pre-Commit Secret Scanning
 
 Always scan the staged diff before committing to a public repo:
@@ -189,8 +195,12 @@ Common failure modes when pushing from sandboxed environments:
 - **Resolution:** commit locally, record in daily memory, push when network
   available. Do NOT partially push or force push.
 - Both failures are persistent in the current sandbox config (confirmed on
-  2026-06-05 and 2026-06-08). Commits accumulate locally and must be pushed
-  when network access is restored.
+  every sync run: 2026-06-05, 2026-06-08, 2026-06-09). Commits accumulate
+  locally — as of 2026-06-09 the blueprint repo is 3 commits ahead of
+  origin/main. Manual push required when network access is restored:
+  ```bash
+  cd /sandbox/repos/blueprint && git push origin main
+  ```
 
 ## Workflow
 
