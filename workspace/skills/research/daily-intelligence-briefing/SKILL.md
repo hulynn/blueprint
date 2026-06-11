@@ -1,7 +1,7 @@
 ---
 name: daily-intelligence-briefing
 description: "Autonomous multi-source intelligence gathering, synthesis, and delivery as a scheduled briefing."
-version: 1.0.0
+version: 1.1.0
 tags: [trending, radar, cron, briefing, synthesis, github-trending, autonomous]
 triggers:
   - daily trending radar
@@ -28,7 +28,7 @@ Autonomous cron job pattern for gathering signals from multiple sources, synthes
 2. **Gather in parallel** — Use `delegate_task` with batch mode (up to 3 concurrent) for independent source fetches. Each subagent gets `["terminal", "web"]` toolsets.
 3. **Synthesize** — Combine results into the output format specified by the job prompt. Keep it scannable on mobile.
 4. **Persist** — Write to `memories/YYYY-MM-DD.md` under an appropriate heading. Create the `memories/` directory if missing.
-5. **Deliver** — The cron auto-delivery handles the primary target. For additional channels, use `send_message` if the auto-delivery target differs from the required channel.
+5. **Deliver** — The cron auto-delivery system delivers the final response to the configured Slack channel automatically. Put the full formatted brief as the final response text. Do NOT attempt manual Slack API calls — `NEMOCLAW_SLACK_CONFIG_B64` lacks `bot_token`. Only use `send_message` if routing to a secondary channel not covered by auto-delivery.
 
 ## Output structure (default)
 
@@ -49,8 +49,8 @@ One sentence: what would push the agent's own capabilities.
 ## Sources and techniques
 
 ### GitHub Trending
-- Fetch `https://github.com/trending/{language}?since=daily` via curl
-- Parse HTML with regex (see `references/github-trending-scrape.md`)
+- **Preferred: browser-based fetching** — Use `delegate_task` with `["browser"]` toolset per language. More robust than curl+regex when GitHub changes HTML structure. Each subagent navigates to the trending page and extracts data directly.
+- **Fallback: curl + regex** — Fetch `https://github.com/trending/{language}?since=daily` via curl and parse HTML (see `references/github-trending-scrape.md`). Use this if browser toolset is unavailable.
 - Languages to check: configured per job, typically Python, TypeScript, Rust
 
 ### Social / whitelisted accounts
@@ -67,8 +67,9 @@ One sentence: what would push the agent's own capabilities.
 1. **Proxy blocks** — In NemoClaw/OpenShell sandboxes, the HTTPS proxy (10.200.0.1:3128) may 403 on github.com. Use `--noproxy '*'` with curl to bypass.
 2. **No whitelist configured** — If `USER.md` lacks a social accounts whitelist, don't hallucinate accounts. Note the gap and still deliver the rest of the brief.
 3. **Mobile readability** — Guardian reads on mobile. Use bold project names, keep descriptions to one line, avoid tables wider than ~60 chars.
-4. **Delivery routing** — Check `HERMES_SESSION_KEY` to understand where auto-delivery goes. If the target channel differs from auto-delivery destination, use `send_message` explicitly.
-5. **Subagent HTML parsing** — GitHub trending HTML structure changes. If regex parsing fails, fall back to extracting `<article>` or `<h2>` tags with broader patterns.
+4. **Delivery routing** — Check `HERMES_SESSION_KEY` and `HERMES_CRON_AUTO_DELIVER_PLATFORM` to understand where auto-delivery goes. The cron system auto-delivers the final response to the configured channel — do NOT attempt manual Slack API posting via `slack_post.py` or `chat.postMessage`. The `NEMOCLAW_SLACK_CONFIG_B64` env var may only contain `allowedChannels` without a `bot_token`, making direct API calls impossible. Trust the cron auto-delivery.
+5. **Subagent HTML parsing** — GitHub trending HTML structure changes. If regex parsing fails, use the `["browser"]` toolset instead for more reliable extraction.
+6. **Browser subagent parallelism** — When using browser-toolset subagents, all 3 language fetches can run in parallel via batch `delegate_task`. Expect ~30-60s per subagent for browser-based page loads.
 
 ## Linked files
 

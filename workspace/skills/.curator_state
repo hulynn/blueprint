@@ -1,9 +1,9 @@
 {
-  "last_report_path": null,
-  "last_run_at": "2026-06-03T10:59:10.424725+00:00",
-  "last_run_duration_seconds": null,
-  "last_run_summary": "deferred first run — curator seeded, will run after one interval; use `hermes curator run --dry-run` to preview now",
+  "last_report_path": "/sandbox/.hermes/logs/curator/20260610-115053",
+  "last_run_at": "2026-06-10T11:50:53.305642+00:00",
+  "last_run_duration_seconds": 18.299397,
+  "last_run_summary": "auto: no changes; llm: ## Assessment\n\nThere is only **one** agent-created skill in the candidate list: `daily-intelligence-briefing`. \n\nThis skill is:\n- Already a **class-level umbrella** — it covers the general pattern of autonomous multi-source intelligence gat…",
   "last_run_summary_shown_at": null,
   "paused": false,
-  "run_count": 0
+  "run_count": 1
 }

@@ -125,8 +125,8 @@ def scan_for_secrets(directory):
 **Problem:** Python `repr()` and terminal output truncate long strings with
 `...`, making REAL API keys look like redacted placeholders.
 
-Example: a 25-character key `REDACTED` displays as
-`'sk-qXn...QsrA'` in terminal output and `repr()`. This looks like a
+Example: a 25-character key `sk-aBc...XyZ1` displays as
+`'sk-aBc...XyZ1'` in terminal output and `repr()`. This looks like a
 placeholder but is a LIVE SECRET.
 
 **How to detect this:**
@@ -137,7 +137,7 @@ placeholder but is a LIVE SECRET.
    real key regardless of how it renders in your terminal or log output.
 
 ```python
-# WRONG — looks safe because terminal shows 'sk-qXn...QsrA'
+# WRONG — looks safe because terminal shows 'sk-aBc...XyZ1'
 # CORRECT — check the actual match length
 for match in re.finditer(r'sk-[a-zA-Z0-9]{20,}', content):
     key = match.group()
@@ -195,9 +195,9 @@ Common failure modes when pushing from sandboxed environments:
 - **Resolution:** commit locally, record in daily memory, push when network
   available. Do NOT partially push or force push.
 - Both failures are persistent in the current sandbox config (confirmed on
-  every sync run: 2026-06-05, 2026-06-08, 2026-06-09). Commits accumulate
-  locally — as of 2026-06-09 the blueprint repo is 3 commits ahead of
-  origin/main. Manual push required when network access is restored:
+  every sync run: 2026-06-05, 2026-06-08, 2026-06-09, 2026-06-10). Commits
+  accumulate locally — as of 2026-06-10 the blueprint repo is 4 commits ahead
+  of origin/main. Manual push required when network access is restored:
   ```bash
   cd /sandbox/repos/blueprint && git push origin main
   ```

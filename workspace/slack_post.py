@@ -15,25 +15,25 @@ if not token:
 
 channel = "C0B741YC2T0"
 
-message = """📡 *Daily Trending Radar — 2026-06-10*
+message = """📡 *Trending Radar — 2026-06-11*
 
 *Trend brief*
-1. *mvanhorn/last30days-skill* (Python, +3.2k⭐) — AI agent skill: research any topic across Reddit/X/YouTube/HN/Polymarket → synthesized summary. Agent-skill ecosystem maturing fast.
-2. *Panniantong/Agent-Reach* (Python, +1.6k⭐) — Give AI agents eyes to the entire internet: one CLI, zero API fees. Multi-platform scraping for agents in demand.
-3. *refactoringhq/tolaria* (TypeScript, +829⭐) — Desktop markdown knowledge-base manager. Local-first PKM revival.
-4. *thedotmack/claude-mem* (TypeScript, 81k⭐) — Persistent context across sessions for every agent. Cross-agent memory becoming table-stakes.
-5. *aaif-goose/goose* (Rust, +489⭐) — Open-source extensible AI agent runtime, any LLM. Rust agent contender.
+• *microsoft/markitdown* (Python, +2,014⭐ today) — Convert any file format to Markdown for LLM pipelines. Massive spike signals growing "feed everything to LLMs" pattern.
+• *jj-vcs/jj* (Rust, +43⭐) — Git-compatible VCS with simpler mental model. Gaining traction as next-gen git.
+• *twentyhq/twenty* (TypeScript, +369⭐) — Open-source Salesforce alternative. Community-driven CRM is hot again.
+• *pydantic/pydantic-ai* (Python, +390⭐) — Agent framework using Pydantic for structured LLM interactions. Typed agents niche heating up.
+• *astral-sh/uv* (Rust, +77⭐) — Fastest Python package manager, relentless climb (54k total). Table-stakes for Python dev.
 
 *Builder signal*
-• claude-mem (81k⭐): Agent memory-persistence is now dominant infra. Hermes differentiates via structured recall + skills, not raw transcript replay.
-• Agent-Reach + last30days-skill: Both are skill-shaped (single-purpose, plug into agent loops). "Skill marketplace" wave is real.
-• turbovec (Python+Rust, +1.8k⭐): Fast vector index keeps getting reinvented — embedding retrieval still bottlenecked on speed.
+• Karpathy's LLM101n (+479⭐) still trending — educational LLM content w/ clear pedagogy works.
+• Rolldown (Rust bundler, +27⭐) gaining ground — Vite ecosystem consolidating around Rust tooling.
+• _(No whitelisted accounts in USER.md yet — add handles to get account-specific signals.)_
 
 *Learning route*
-Internalize the agent-skill packaging pattern: single-file tool, one verb, handles auth/rate-limits internally, returns structured output.
+Explore pydantic-ai's agent abstractions — typed, schema-first agents vs prompt-chain agents will inform better tool design.
 
 *Growth task*
-Build a "trending-to-skill" evaluator — given a trending repo, auto-assess if it could become a useful Hermes skill and draft SKILL.md scaffolding."""
+Integrate markitdown into MoMo's doc pipeline so any file the guardian drops (PDF, DOCX, PPTX) becomes LLM-ready context."""
 
 data = json.dumps({"channel": channel, "text": message}).encode("utf-8")
 req = urllib.request.Request(
