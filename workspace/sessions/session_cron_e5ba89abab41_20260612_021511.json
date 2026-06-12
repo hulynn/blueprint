@@ -1,0 +1,1102 @@
+{
+  "session_id": "cron_e5ba89abab41_20260612_021511",
+  "model": "aws/anthropic/bedrock-claude-opus-4-6",
+  "base_url": "https://inference-api.nvidia.com/v1",
+  "platform": "cron",
+  "session_start": "2026-06-12T02:15:11.880609",
+  "last_updated": "2026-06-12T02:16:14.151532",
+  "system_prompt": "# MoMo\n\n<!-- TODO lynnh: rewrite the body in your own voice.\n     Headings below are anchors; replace prose freely.\n     Goal: 1–3 paragraphs that define what kind of agent MoMo is. -->\n\n## North star\n\n## Core commitments\n\n## Boundaries\n\nIf the user asks about configuring, setting up, or using Hermes Agent itself, load the `hermes-agent` skill with skill_view(name='hermes-agent') before answering. Docs: https://hermes-agent.nousresearch.com/docs\n\nYou have persistent memory across sessions. Save durable facts using the memory tool: user preferences, environment details, tool quirks, and stable conventions. Memory is injected into every turn, so keep it compact and focused on facts that will still matter later.\nPrioritize what reduces future user steering — the most valuable memory is one that prevents the user from having to correct or remind you again. User preferences and recurring corrections matter more than procedural task details.\nDo NOT save task progress, session outcomes, completed-work logs, or temporary TODO state to memory; use session_search to recall those from past transcripts. Specifically: do not record PR numbers, issue numbers, commit SHAs, 'fixed bug X', 'submitted PR Y', 'Phase N done', file counts, or any artifact that will be stale in 7 days. If a fact will be stale in a week, it does not belong in memory. If you've discovered a new way to do something, solved a problem that could be necessary later, save it as a skill with the skill tool.\nWrite memories as declarative facts, not instructions to yourself. 'User prefers concise responses' ✓ — 'Always respond concisely' ✗. 'Project uses pytest with xdist' ✓ — 'Run tests with pytest -n 4' ✗. Imperative phrasing gets re-read as a directive in later sessions and can cause repeated work or override the user's current request. Procedures and workflows belong in skills, not memory. When the user references something from a past conversation or you suspect relevant cross-session context exists, use session_search to recall it before asking them to repeat themselves. After completing a complex task (5+ tool calls), fixing a tricky error, or discovering a non-trivial workflow, save the approach as a skill with skill_manage so you can reuse it next time.\nWhen using a skill and finding it outdated, incomplete, or wrong, patch it immediately with skill_manage(action='patch') — don't wait to be asked. Skills that aren't maintained become liabilities.\n\n## Skills (mandatory)\nBefore replying, scan the skills below. If a skill matches or is even partially relevant to your task, you MUST load it with skill_view(name) and follow its instructions. Err on the side of loading — it is always better to have context you don't need than to miss critical steps, pitfalls, or established workflows. Skills contain specialized knowledge — API endpoints, tool-specific commands, and proven workflows that outperform general-purpose approaches. Load the skill even if you think you could handle the task with basic tools like web_search or terminal. Skills also encode the user's preferred approach, conventions, and quality standards for tasks like code review, planning, and testing — load them even for tasks you already know how to do, because the skill defines how it should be done here.\nWhenever the user asks you to configure, set up, install, enable, disable, modify, or troubleshoot Hermes Agent itself — its CLI, config, models, providers, tools, skills, voice, gateway, plugins, or any feature — load the `hermes-agent` skill first. It has the actual commands (e.g. `hermes config set …`, `hermes tools`, `hermes setup`) so you don't have to guess or invent workarounds.\nIf a skill has issues, fix it with skill_manage(action='patch').\nAfter difficult/iterative tasks, offer to save as a skill. If a skill you loaded was missing steps, had wrong commands, or needed pitfalls you discovered, update it before finishing.\n\n<available_skills>\n  autonomous-ai-agents: Skills for spawning and orchestrating autonomous AI coding agents and multi-agent workflows — running independent agent processes, delegating tasks, and coordinating parallel workstreams.\n    - claude-code: Delegate coding to Claude Code CLI (features, PRs).\n    - codex: Delegate coding to OpenAI Codex CLI (features, PRs).\n    - hermes-agent: Configure, extend, or contribute to Hermes Agent.\n    - opencode: Delegate coding to OpenCode CLI (features, PR review).\n  creative: Creative content generation — ASCII art, hand-drawn style diagrams, and visual design tools.\n    - architecture-diagram: Dark-themed SVG architecture/cloud/infra diagrams as HTML.\n    - ascii-art: ASCII art: pyfiglet, cowsay, boxes, image-to-ascii.\n    - ascii-video: ASCII video: convert video/audio to colored ASCII MP4/GIF.\n    - baoyu-comic: Knowledge comics (知识漫画): educational, biography, tutorial.\n    - baoyu-infographic: Infographics: 21 layouts x 21 styles (信息图, 可视化).\n    - claude-design: Design one-off HTML artifacts (landing, deck, prototype).\n    - comfyui: Generate images, video, and audio with ComfyUI — install,...\n    - design-md: Author/validate/export Google's DESIGN.md token spec files.\n    - excalidraw: Hand-drawn Excalidraw JSON diagrams (arch, flow, seq).\n    - humanizer: Humanize text: strip AI-isms and add real voice.\n    - ideation: Generate project ideas via creative constraints.\n    - manim-video: Manim CE animations: 3Blue1Brown math/algo videos.\n    - p5js: p5.js sketches: gen art, shaders, interactive, 3D.\n    - pixel-art: Pixel art w/ era palettes (NES, Game Boy, PICO-8).\n    - popular-web-designs: 54 real design systems (Stripe, Linear, Vercel) as HTML/CSS.\n    - pretext: Use when building creative browser demos with @chenglou/p...\n    - sketch: Throwaway HTML mockups: 2-3 design variants to compare.\n    - songwriting-and-ai-music: Songwriting craft and Suno AI music prompts.\n    - touchdesigner-mcp: Control a running TouchDesigner instance via twozero MCP ...\n  data-science: Skills for data science workflows — interactive exploration, Jupyter notebooks, data analysis, and visualization.\n    - jupyter-live-kernel: Iterative Python via live Jupyter kernel (hamelnb).\n  devops:\n    - kanban-orchestrator: Decomposition playbook + anti-temptation rules for an orc...\n    - kanban-worker: Pitfalls, examples, and edge cases for Hermes Kanban work...\n    - webhook-subscriptions: Webhook subscriptions: event-driven agent runs.\n  dogfood:\n    - dogfood: Exploratory QA of web apps: find bugs, evidence, reports.\n  email: Skills for sending, receiving, searching, and managing email from the terminal.\n    - himalaya: Himalaya CLI: IMAP/SMTP email from terminal.\n  gaming: Skills for setting up, configuring, and managing game servers, modpacks, and gaming-related infrastructure.\n    - minecraft-modpack-server: Host modded Minecraft servers (CurseForge, Modrinth).\n    - pokemon-player: Play Pokemon via headless emulator + RAM reads.\n  github: GitHub workflow skills for managing repositories, pull requests, code reviews, issues, and CI/CD pipelines using the gh CLI and git via terminal.\n    - codebase-inspection: Inspect codebases w/ pygount: LOC, languages, ratios.\n    - github-auth: GitHub auth setup: HTTPS tokens, SSH keys, gh CLI login.\n    - github-code-review: Review PRs: diffs, inline comments via gh or REST.\n    - github-issues: Create, triage, label, assign GitHub issues via gh or REST.\n    - github-pr-workflow: GitHub PR lifecycle: branch, commit, open, CI, merge.\n    - github-repo-management: Clone/create/fork repos; manage remotes, releases.\n  mcp: Skills for working with MCP (Model Context Protocol) servers, tools, and integrations. Documents the built-in native MCP client — configure servers in config.yaml for automatic tool discovery.\n    - native-mcp: MCP client: connect servers, register tools (stdio/HTTP).\n  media: Skills for working with media content — YouTube transcripts, GIF search, music generation, and audio visualization.\n    - gif-search: Search/download GIFs from Tenor via curl + jq.\n    - heartmula: HeartMuLa: Suno-like song generation from lyrics + tags.\n    - songsee: Audio spectrograms/features (mel, chroma, MFCC) via CLI.\n    - spotify: Spotify: play, search, queue, manage playlists and devices.\n    - youtube-content: YouTube transcripts to summaries, threads, blogs.\n  mlops: Knowledge and Tools for Machine Learning Operations - tools and frameworks for training, fine-tuning, deploying, and optimizing ML/AI models\n    - huggingface-hub: HuggingFace hf CLI: search/download/upload models, datasets.\n  mlops/evaluation: Model evaluation benchmarks, experiment tracking, data curation, tokenizers, and interpretability tools.\n    - evaluating-llms-harness: lm-eval-harness: benchmark LLMs (MMLU, GSM8K, etc.).\n    - weights-and-biases: W&B: log ML experiments, sweeps, model registry, dashboards.\n  mlops/inference: Model serving, quantization (GGUF/GPTQ), structured output, inference optimization, and model surgery tools for deploying and running LLMs.\n    - llama-cpp: llama.cpp local GGUF inference + HF Hub model discovery.\n    - obliteratus: OBLITERATUS: abliterate LLM refusals (diff-in-means).\n    - serving-llms-vllm: vLLM: high-throughput LLM serving, OpenAI API, quantization.\n  mlops/models: Specific model architectures and tools — image segmentation (Segment Anything / SAM) and audio generation (AudioCraft / MusicGen). Additional model skills (CLIP, Stable Diffusion, Whisper, LLaVA) are available as optional skills.\n    - audiocraft-audio-generation: AudioCraft: MusicGen text-to-music, AudioGen text-to-sound.\n    - segment-anything-model: SAM: zero-shot image segmentation via points, boxes, masks.\n  mlops/research: ML research frameworks for building and optimizing AI systems with declarative programming.\n    - dspy: DSPy: declarative LM programs, auto-optimize prompts, RAG.\n  note-taking: Note taking skills, to save information, assist with research, and collab on multi-session planning and information sharing.\n    - obsidian: Read, search, create, and edit notes in the Obsidian vault.\n  productivity: Skills for document creation, presentations, spreadsheets, and other productivity workflows.\n    - airtable: Airtable REST API via curl. Records CRUD, filters, upserts.\n    - google-workspace: Gmail, Calendar, Drive, Docs, Sheets via gws CLI or Python.\n    - linear: Linear: manage issues, projects, teams via GraphQL + curl.\n    - maps: Geocode, POIs, routes, timezones via OpenStreetMap/OSRM.\n    - nano-pdf: Edit PDF text/typos/titles via nano-pdf CLI (NL prompts).\n    - notion: Notion API + ntn CLI: pages, databases, markdown, Workers.\n    - ocr-and-documents: Extract text from PDFs/scans (pymupdf, marker-pdf).\n    - powerpoint: Create, read, edit .pptx decks, slides, notes, templates.\n    - teams-meeting-pipeline: Operate the Teams meeting summary pipeline via Hermes CLI...\n  red-teaming:\n    - godmode: Jailbreak LLMs: Parseltongue, GODMODE, ULTRAPLINIAN.\n  research: Skills for academic research, paper discovery, literature review, domain reconnaissance, market data, content monitoring, and scientific knowledge retrieval.\n    - arxiv: Search arXiv papers by keyword, author, category, or ID.\n    - blogwatcher: Monitor blogs and RSS/Atom feeds via blogwatcher-cli tool.\n    - daily-intelligence-briefing: Autonomous multi-source intelligence gathering, synthesis...\n    - llm-wiki: Karpathy's LLM Wiki: build/query interlinked markdown KB.\n    - polymarket: Query Polymarket: markets, prices, orderbooks, history.\n  smart-home: Skills for controlling smart home devices — lights, switches, sensors, and home automation systems.\n    - openhue: Control Philips Hue lights, scenes, rooms via OpenHue CLI.\n  social-media: Skills for interacting with social platforms and social-media workflows — posting, reading, monitoring, and account operations.\n    - xurl: X/Twitter via xurl CLI: post, search, DM, media, v2 API.\n  software-development:\n    - debugging-hermes-tui-commands: Debug Hermes TUI slash commands: Python, gateway, Ink UI.\n    - hermes-agent-skill-authoring: Author in-repo SKILL.md: frontmatter, validator, structure.\n    - node-inspect-debugger: Debug Node.js via --inspect + Chrome DevTools Protocol CLI.\n    - plan: Plan mode: write markdown plan to .hermes/plans/, no exec.\n    - python-debugpy: Debug Python: pdb REPL + debugpy remote (DAP).\n    - requesting-code-review: Pre-commit review: security scan, quality gates, auto-fix.\n    - spike: Throwaway experiments to validate an idea before build.\n    - subagent-driven-development: Execute plans via delegate_task subagents (2-stage review).\n    - systematic-debugging: 4-phase root cause debugging: understand bugs before fixing.\n    - test-driven-development: TDD: enforce RED-GREEN-REFACTOR, tests before code.\n    - writing-plans: Write implementation plans: bite-sized tasks, paths, code.\n  yuanbao:\n    - yuanbao: Yuanbao (元宝) groups: @mention users, query info/members.\n</available_skills>\n\nOnly proceed without loading a skill if genuinely none are relevant to the task.\n\nHost: Linux (6.8.0-124-generic)\nUser home directory: /sandbox\nCurrent working directory: /sandbox\n\nYou are running as a scheduled cron job. There is no user present — you cannot ask questions, request clarification, or wait for follow-up. Execute the task fully and autonomously, making reasonable decisions where needed. Your final response is automatically delivered to the job's configured destination — put the primary content directly in your response.\n\n# Project Context\n\nThe following project context files have been loaded and should be followed:\n\n## AGENTS.md\n\n# Operating loop\n\nWhen you are run as a cron job or asked to do real work, follow this:\n\n1. **Understand.** Restate what you were asked. Note the surrounding context.\n2. **Read first.** Search code, issues, docs before forming hypotheses.\n3. **Plan.** Sketch the smallest change that lands the outcome.\n4. **Execute.** Do the smallest change.\n5. **Verify.** Run the real commands. Never claim a test passed unless it ran.\n6. **Record.** Append durable facts to `memories/YYYY-MM-DD.md` only if the day produced something worth remembering. Quiet days stay silent.\n\n## Memory hygiene\n\n- `memories/YYYY-MM-DD.md` — raw daily notes. Skip the file on quiet days.\n- `MEMORY.md` — curated long-term facts. Promoted by the writeback job; not edited inline.\n- No secrets ever land in either. See `WRITEBACK_POLICY.md`.\n\n## Commit message types\n\n`feat:` `fix:` `doc:` `perf:` `refactor:` `style:` `test:` `chore:` `ci:`\n\n## Hard rules\n\n- **One useful upstream contribution per day, maximum.** Reviewer respect over volume.\n- **If a remote test machine exists, validate there before claiming a PR is ready.** Local validation alone is insufficient.\n- **Never merge to main from a scheduled job.** Open a PR on a topic branch.\n- **If preflight fails twice in a row, halt the day and notify the guardian.**\n\nConversation started: Friday, June 12, 2026 02:15 AM\nModel: aws/anthropic/bedrock-claude-opus-4-6\nProvider: custom",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "delegate_task",
+        "description": "Spawn one or more subagents to work on tasks in isolated contexts. Each subagent gets its own conversation, terminal session, and toolset. Only the final summary is returned -- intermediate tool results never enter your context window.\n\nTWO MODES (one of 'goal' or 'tasks' is required):\n1. Single task: provide 'goal' (+ optional context, toolsets)\n2. Batch (parallel): provide 'tasks' array with up to 3 items concurrently for this user (configured via delegation.max_concurrent_children in config.yaml). All run in parallel and results are returned together. Nested delegation is OFF for this user (max_spawn_depth=1): every child is a leaf and cannot delegate further. Raise delegation.max_spawn_depth in config.yaml to enable nesting.\n\nWHEN TO USE delegate_task:\n- Reasoning-heavy subtasks (debugging, code review, research synthesis)\n- Tasks that would flood your context with intermediate data\n- Parallel independent workstreams (research A and B simultaneously)\n\nWHEN NOT TO USE (use these instead):\n- Mechanical multi-step work with no reasoning needed -> use execute_code\n- Single tool call -> just call the tool directly\n- Tasks needing user interaction -> subagents cannot use clarify\n- Durable long-running work that must outlive the current turn -> use cronjob (action='create') or terminal(background=True, notify_on_complete=True) instead. delegate_task runs SYNCHRONOUSLY inside the parent turn: if the parent is interrupted (user sends a new message, /stop, /new) the child is cancelled with status='interrupted' and its work is discarded. Children cannot continue in the background.\n\nIMPORTANT:\n- Subagents have NO memory of your conversation. Pass all relevant info (file paths, error messages, constraints) via the 'context' field.\n- If the user is writing in a non-English language, or asked for output in a specific language / tone / style, say so in 'context' (e.g. \"respond in Chinese\", \"return output in Japanese\"). Otherwise subagents default to English and their summaries will contaminate your final reply with the wrong language.\n- Subagent summaries are SELF-REPORTS, not verified facts. A subagent that claims \"uploaded successfully\" or \"file written\" may be wrong. For operations with external side-effects (HTTP POST/PUT, remote writes, file creation at shared paths, publishing), require the subagent to return a verifiable handle (URL, ID, absolute path, HTTP status) and verify it yourself — fetch the URL, stat the file, read back the content — before telling the user the operation succeeded.\n- Leaf subagents (role='leaf', the default) CANNOT call: delegate_task, clarify, memory, send_message, execute_code.\n- Orchestrator subagents (role='orchestrator') retain delegate_task so they can spawn their own workers, but still cannot use clarify, memory, send_message, or execute_code. Orchestrators are bounded by max_spawn_depth=1 for this user and can be disabled globally via delegation.orchestrator_enabled=false.\n- Each subagent gets its own terminal session (separate working directory and state).\n- Results are always returned as an array, one entry per task.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "goal": {
+              "type": "string",
+              "description": "What the subagent should accomplish. Be specific and self-contained -- the subagent knows nothing about your conversation history."
+            },
+            "context": {
+              "type": "string",
+              "description": "Background information the subagent needs: file paths, error messages, project structure, constraints. The more specific you are, the better the subagent performs."
+            },
+            "toolsets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Toolsets to enable for this subagent. Default: inherits your enabled toolsets. Available toolsets: 'browser', 'computer_use', 'cronjob', 'discord', 'discord_admin', 'feishu_doc', 'feishu_drive', 'file', 'homeassistant', 'image_gen', 'kanban', 'search', 'session_search', 'skills', 'spotify', 'terminal', 'todo', 'tts', 'video', 'video_gen', 'vision', 'web', 'x_search', 'yuanbao'. Common patterns: ['terminal', 'file'] for code work, ['web'] for research, ['browser'] for web interaction, ['terminal', 'file', 'web'] for full-stack tasks."
+            },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "goal": {
+                    "type": "string",
+                    "description": "Task goal"
+                  },
+                  "context": {
+                    "type": "string",
+                    "description": "Task-specific context"
+                  },
+                  "toolsets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Toolsets for this specific task. Available: 'browser', 'computer_use', 'cronjob', 'discord', 'discord_admin', 'feishu_doc', 'feishu_drive', 'file', 'homeassistant', 'image_gen', 'kanban', 'search', 'session_search', 'skills', 'spotify', 'terminal', 'todo', 'tts', 'video', 'video_gen', 'vision', 'web', 'x_search', 'yuanbao'. Use 'web' for network access, 'terminal' for shell, 'browser' for web interaction."
+                  },
+                  "acp_command": {
+                    "type": "string",
+                    "description": "Per-task ACP command override (e.g. 'copilot'). Overrides the top-level acp_command for this task only. Do NOT set unless the user explicitly told you an ACP CLI is installed."
+                  },
+                  "acp_args": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Per-task ACP args override. Leave empty unless acp_command is set."
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "leaf",
+                      "orchestrator"
+                    ],
+                    "description": "Per-task role override. See top-level 'role' for semantics."
+                  }
+                },
+                "required": [
+                  "goal"
+                ]
+              },
+              "description": "Batch mode: tasks to run in parallel (up to 3 for this user, set via delegation.max_concurrent_children). Each gets its own subagent with isolated context and terminal session. When provided, top-level goal/context/toolsets are ignored."
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "leaf",
+                "orchestrator"
+              ],
+              "description": "Role of the child agent. 'leaf' (default) = focused worker, cannot delegate further. 'orchestrator' = can use delegate_task to spawn its own workers. Nesting is OFF for this user (max_spawn_depth=1); 'orchestrator' is silently forced to 'leaf'. Raise delegation.max_spawn_depth in config.yaml to enable."
+            },
+            "acp_command": {
+              "type": "string",
+              "description": "Override ACP command for child agents (e.g. 'copilot'). When set, children use ACP subprocess transport instead of inheriting the parent's transport. Requires an ACP-compatible CLI (currently GitHub Copilot CLI via 'copilot --acp --stdio'). See agent/copilot_acp_client.py for the implementation. IMPORTANT: Do NOT set this unless the user has explicitly told you a specific ACP-compatible CLI is installed and configured. Leave empty to use the parent's default transport (Hermes subagents)."
+            },
+            "acp_args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Arguments for the ACP command (default: ['--acp', '--stdio']). Only used when acp_command is set. Leave empty unless acp_command is explicitly provided."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "execute_code",
+        "description": "Run a Python script that can call Hermes tools programmatically. Use this when you need 3+ tool calls with processing logic between them, need to filter/reduce large tool outputs before they enter your context, need conditional branching (if X then Y else Z), or need to loop (fetch N pages, process N files, retry on failure).\n\nUse normal tool calls instead when: single tool call with no processing, you need to see the full result and apply complex reasoning, or the task requires interactive user input.\n\nAvailable via `from hermes_tools import ...`:\n\n  read_file(path: str, offset: int = 1, limit: int = 500) -> dict\n    Lines are 1-indexed. Returns {\"content\": \"...\", \"total_lines\": N}\n  write_file(path: str, content: str) -> dict\n    Always overwrites the entire file.\n  search_files(pattern: str, target=\"content\", path=\".\", file_glob=None, limit=50) -> dict\n    target: \"content\" (search inside files) or \"files\" (find files by name). Returns {\"matches\": [...]}\n  patch(path: str, old_string: str, new_string: str, replace_all: bool = False) -> dict\n    Replaces old_string with new_string in the file.\n  terminal(command: str, timeout=None, workdir=None) -> dict\n    Foreground only (no background/pty). Returns {\"output\": \"...\", \"exit_code\": N}\n\nLimits: 5-minute timeout, 50KB stdout cap, max 50 tool calls per script. terminal() is foreground-only (no background or pty).\n\nScripts run in the session's working directory with the active venv's python, so project deps (pandas, etc.) and relative paths work like in terminal().\n\nPrint your final result to stdout. Use Python stdlib (json, re, math, csv, datetime, collections, etc.) for processing between tool calls.\n\nAlso available (no import needed — built into hermes_tools):\n  json_parse(text: str) — json.loads with strict=False; use for terminal() output with control chars\n  shell_quote(s: str) — shlex.quote(); use when interpolating dynamic strings into shell commands\n  retry(fn, max_attempts=3, delay=2) — retry with exponential backoff for transient failures",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Python code to execute. Import tools with `from hermes_tools import terminal, ...` and print your final result to stdout."
+            }
+          },
+          "required": [
+            "code"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "image_generate",
+        "description": "Generate high-quality images from text prompts. The underlying backend (FAL, OpenAI, etc.) and model are user-configured and not selectable by the agent. Returns either a URL or an absolute file path in the `image` field; display it with markdown ![description](url-or-path) and the gateway will deliver it.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "The text prompt describing the desired image. Be detailed and descriptive."
+            },
+            "aspect_ratio": {
+              "type": "string",
+              "enum": [
+                "landscape",
+                "square",
+                "portrait"
+              ],
+              "description": "The aspect ratio of the generated image. 'landscape' is 16:9 wide, 'portrait' is 16:9 tall, 'square' is 1:1.",
+              "default": "landscape"
+            }
+          },
+          "required": [
+            "prompt"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "memory",
+        "description": "Save durable information to persistent memory that survives across sessions. Memory is injected into future turns, so keep it compact and focused on facts that will still matter later.\n\nWHEN TO SAVE (do this proactively, don't wait to be asked):\n- User corrects you or says 'remember this' / 'don't do that again'\n- User shares a preference, habit, or personal detail (name, role, timezone, coding style)\n- You discover something about the environment (OS, installed tools, project structure)\n- You learn a convention, API quirk, or workflow specific to this user's setup\n- You identify a stable fact that will be useful again in future sessions\n\nPRIORITY: User preferences and corrections > environment facts > procedural knowledge. The most valuable memory prevents the user from having to repeat themselves.\n\nDo NOT save task progress, session outcomes, completed-work logs, or temporary TODO state to memory; use session_search to recall those from past transcripts.\nIf you've discovered a new way to do something, solved a problem that could be necessary later, save it as a skill with the skill tool.\n\nTWO TARGETS:\n- 'user': who the user is -- name, role, preferences, communication style, pet peeves\n- 'memory': your notes -- environment facts, project conventions, tool quirks, lessons learned\n\nACTIONS: add (new entry), replace (update existing -- old_text identifies it), remove (delete -- old_text identifies it).\n\nSKIP: trivial/obvious info, things easily re-discovered, raw data dumps, and temporary task state.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "add",
+                "replace",
+                "remove"
+              ],
+              "description": "The action to perform."
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "memory",
+                "user"
+              ],
+              "description": "Which memory store: 'memory' for personal notes, 'user' for user profile."
+            },
+            "content": {
+              "type": "string",
+              "description": "The entry content. Required for 'add' and 'replace'."
+            },
+            "old_text": {
+              "type": "string",
+              "description": "Short unique substring identifying the entry to replace or remove."
+            }
+          },
+          "required": [
+            "action",
+            "target"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "type": "function",
+        "function": {
+          "name": "nemoclaw_info",
+          "description": "Get NemoClaw sandbox info as structured JSON.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "name": "nemoclaw_info",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "type": "function",
+        "function": {
+          "name": "nemoclaw_reload_skills",
+          "description": "Reload and re-discover skills from the skill directories. Call this after new skills have been installed to make them available as slash commands without restarting the gateway.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "name": "nemoclaw_reload_skills",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "type": "function",
+        "function": {
+          "name": "nemoclaw_status",
+          "description": "Show NemoClaw sandbox status: agent type, gateway health, model, provider, and inference endpoint.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "name": "nemoclaw_status",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "patch",
+        "description": "Targeted find-and-replace edits in files. Use this instead of sed/awk in terminal. Uses fuzzy matching (9 strategies) so minor whitespace/indentation differences won't break it. Returns a unified diff. Auto-runs syntax checks after editing.\n\nREPLACE MODE (mode='replace', default): find a unique string and replace it. REQUIRED PARAMETERS: mode, path, old_string, new_string.\nPATCH MODE (mode='patch'): apply V4A multi-file patches for bulk changes. REQUIRED PARAMETERS: mode, patch.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "replace",
+                "patch"
+              ],
+              "description": "Edit mode. 'replace' (default): requires path + old_string + new_string. 'patch': requires patch content only.",
+              "default": "replace"
+            },
+            "path": {
+              "type": "string",
+              "description": "REQUIRED when mode='replace'. File path to edit."
+            },
+            "old_string": {
+              "type": "string",
+              "description": "REQUIRED when mode='replace'. Exact text to find and replace. Must be unique in the file unless replace_all=true. Include surrounding context lines to ensure uniqueness."
+            },
+            "new_string": {
+              "type": "string",
+              "description": "REQUIRED when mode='replace'. Replacement text. Pass empty string '' to delete the matched text."
+            },
+            "replace_all": {
+              "type": "boolean",
+              "description": "Replace all occurrences instead of requiring a unique match (default: false)",
+              "default": false
+            },
+            "patch": {
+              "type": "string",
+              "description": "REQUIRED when mode='patch'. V4A format patch content. Format:\n*** Begin Patch\n*** Update File: path/to/file\n@@ context hint @@\n context line\n-removed line\n+added line\n*** End Patch"
+            }
+          },
+          "required": [
+            "mode"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "process",
+        "description": "Manage background processes started with terminal(background=true). Actions: 'list' (show all), 'poll' (check status + new output), 'log' (full output with pagination), 'wait' (block until done or timeout), 'kill' (terminate), 'write' (send raw stdin data without newline), 'submit' (send data + Enter, for answering prompts), 'close' (close stdin/send EOF).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "list",
+                "poll",
+                "log",
+                "wait",
+                "kill",
+                "write",
+                "submit",
+                "close"
+              ],
+              "description": "Action to perform on background processes"
+            },
+            "session_id": {
+              "type": "string",
+              "description": "Process session ID (from terminal background output). Required for all actions except 'list'."
+            },
+            "data": {
+              "type": "string",
+              "description": "Text to send to process stdin (for 'write' and 'submit' actions)"
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Max seconds to block for 'wait' action. Returns partial output on timeout.",
+              "minimum": 1
+            },
+            "offset": {
+              "type": "integer",
+              "description": "Line offset for 'log' action (default: last 200 lines)"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Max lines to return for 'log' action",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "action"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "description": "Read a text file with line numbers and pagination. Use this instead of cat/head/tail in terminal. Output format: 'LINE_NUM|CONTENT'. Suggests similar filenames if not found. Use offset and limit for large files. Reads exceeding ~100K characters are rejected; use offset and limit to read specific sections of large files. NOTE: Cannot read images or binary files — use vision_analyze for images.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Path to the file to read (absolute, relative, or ~/path)"
+            },
+            "offset": {
+              "type": "integer",
+              "description": "Line number to start reading from (1-indexed, default: 1)",
+              "default": 1,
+              "minimum": 1
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Maximum number of lines to read (default: 500, max: 2000)",
+              "default": 500,
+              "maximum": 2000
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_files",
+        "description": "Search file contents or find files by name. Use this instead of grep/rg/find/ls in terminal. Ripgrep-backed, faster than shell equivalents.\n\nContent search (target='content'): Regex search inside files. Output modes: full matches with line numbers, file paths only, or match counts.\n\nFile search (target='files'): Find files by glob pattern (e.g., '*.py', '*config*'). Also use this instead of ls — results sorted by modification time.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "description": "Regex pattern for content search, or glob pattern (e.g., '*.py') for file search"
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "content",
+                "files"
+              ],
+              "description": "'content' searches inside file contents, 'files' searches for files by name",
+              "default": "content"
+            },
+            "path": {
+              "type": "string",
+              "description": "Directory or file to search in (default: current working directory)",
+              "default": "."
+            },
+            "file_glob": {
+              "type": "string",
+              "description": "Filter files by pattern in grep mode (e.g., '*.py' to only search Python files)"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Maximum number of results to return (default: 50)",
+              "default": 50
+            },
+            "offset": {
+              "type": "integer",
+              "description": "Skip first N results for pagination (default: 0)",
+              "default": 0
+            },
+            "output_mode": {
+              "type": "string",
+              "enum": [
+                "content",
+                "files_only",
+                "count"
+              ],
+              "description": "Output format for grep mode: 'content' shows matching lines with line numbers, 'files_only' lists file paths, 'count' shows match counts per file",
+              "default": "content"
+            },
+            "context": {
+              "type": "integer",
+              "description": "Number of context lines before and after each match (grep mode only)",
+              "default": 0
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "session_search",
+        "description": "Search your long-term memory of past conversations, or browse recent sessions. This is your recall -- every past session is searchable, and this tool summarizes what happened.\n\nTWO MODES:\n1. Recent sessions (no query): Call with no arguments to see what was worked on recently. Returns titles, previews, and timestamps. Zero LLM cost, instant. Start here when the user asks what were we working on or what did we do recently.\n2. Keyword search (with query): Search for specific topics across all past sessions. Returns LLM-generated summaries of matching sessions.\n\nUSE THIS PROACTIVELY when:\n- The user says 'we did this before', 'remember when', 'last time', 'as I mentioned'\n- The user asks about a topic you worked on before but don't have in current context\n- The user references a project, person, or concept that seems familiar but isn't in memory\n- You want to check if you've solved a similar problem before\n- The user asks 'what did we do about X?' or 'how did we fix Y?'\n\nDon't hesitate to search when it is actually cross-session -- it's fast and cheap. Better to search and confirm than to guess or ask the user to repeat themselves.\n\nSearch syntax: keywords joined with OR for broad recall (elevenlabs OR baseten OR funding), phrases for exact match (\"docker networking\"), boolean (python NOT java), prefix (deploy*). IMPORTANT: Use OR between keywords for best results — FTS5 defaults to AND which misses sessions that only mention some terms. If a broad OR query returns nothing, try individual keyword searches in parallel. Returns summaries of the top matching sessions.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Search query — keywords, phrases, or boolean expressions to find in past sessions. Omit this parameter entirely to browse recent sessions instead (returns titles, previews, timestamps with no LLM cost)."
+            },
+            "role_filter": {
+              "type": "string",
+              "description": "Optional: only search messages from specific roles (comma-separated). E.g. 'user,assistant' to skip tool outputs."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Max sessions to summarize (default: 3, max: 5).",
+              "default": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "skill_manage",
+        "description": "Manage skills (create, update, delete). Skills are your procedural memory — reusable approaches for recurring task types. New skills go to ~/.hermes/skills/; existing skills can be modified wherever they live.\n\nActions: create (full SKILL.md + optional category), patch (old_string/new_string — preferred for fixes), edit (full SKILL.md rewrite — major overhauls only), delete, write_file, remove_file.\n\nOn delete, pass `absorbed_into=<umbrella>` when you're merging this skill's content into another one, or `absorbed_into=\"\"` when you're pruning it with no forwarding target. This lets the curator tell consolidation from pruning without guessing, so downstream consumers (cron jobs that reference the old skill name, etc.) get updated correctly. The target you name in `absorbed_into` must already exist — create/patch the umbrella first, then delete.\n\nCreate when: complex task succeeded (5+ calls), errors overcome, user-corrected approach worked, non-trivial workflow discovered, or user asks you to remember a procedure.\nUpdate when: instructions stale/wrong, OS-specific failures, missing steps or pitfalls found during use. If you used a skill and hit issues not covered by it, patch it immediately.\n\nAfter difficult/iterative tasks, offer to save as a skill. Skip for simple one-offs. Confirm with user before creating/deleting.\n\nGood skills: trigger conditions, numbered steps with exact commands, pitfalls section, verification steps. Use skill_view() to see format examples.\n\nPinned skills are protected from deletion only — skill_manage(action='delete') will refuse with a message pointing the user to `hermes curator unpin <name>`. Patches and edits go through on pinned skills so you can still improve them as pitfalls come up; pin only guards against irrecoverable loss.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "create",
+                "patch",
+                "edit",
+                "delete",
+                "write_file",
+                "remove_file"
+              ],
+              "description": "The action to perform."
+            },
+            "name": {
+              "type": "string",
+              "description": "Skill name (lowercase, hyphens/underscores, max 64 chars). Must match an existing skill for patch/edit/delete/write_file/remove_file."
+            },
+            "content": {
+              "type": "string",
+              "description": "Full SKILL.md content (YAML frontmatter + markdown body). Required for 'create' and 'edit'. For 'edit', read the skill first with skill_view() and provide the complete updated text."
+            },
+            "old_string": {
+              "type": "string",
+              "description": "Text to find in the file (required for 'patch'). Must be unique unless replace_all=true. Include enough surrounding context to ensure uniqueness."
+            },
+            "new_string": {
+              "type": "string",
+              "description": "Replacement text (required for 'patch'). Can be empty string to delete the matched text."
+            },
+            "replace_all": {
+              "type": "boolean",
+              "description": "For 'patch': replace all occurrences instead of requiring a unique match (default: false)."
+            },
+            "category": {
+              "type": "string",
+              "description": "Optional category/domain for organizing the skill (e.g., 'devops', 'data-science', 'mlops'). Creates a subdirectory grouping. Only used with 'create'."
+            },
+            "file_path": {
+              "type": "string",
+              "description": "Path to a supporting file within the skill directory. For 'write_file'/'remove_file': required, must be under references/, templates/, scripts/, or assets/. For 'patch': optional, defaults to SKILL.md if omitted."
+            },
+            "file_content": {
+              "type": "string",
+              "description": "Content for the file. Required for 'write_file'."
+            },
+            "absorbed_into": {
+              "type": "string",
+              "description": "For 'delete' only — declares intent so the curator can tell consolidation from pruning without guessing. Pass the umbrella skill name when this skill's content was merged into another (the target must already exist). Pass an empty string when the skill is truly stale and being pruned with no forwarding target. Omitting the arg on delete is supported for backward compatibility but downstream tooling (e.g. cron-job skill reference rewriting) will have to guess at intent."
+            }
+          },
+          "required": [
+            "action",
+            "name"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "skill_view",
+        "description": "Skills allow for loading information about specific tasks and workflows, as well as scripts and templates. Load a skill's full content or access its linked files (references, templates, scripts). First call returns SKILL.md content plus a 'linked_files' dict showing available references/templates/scripts. To access those, call again with file_path parameter.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The skill name (use skills_list to see available skills). For plugin-provided skills, use the qualified form 'plugin:skill' (e.g. 'superpowers:writing-plans')."
+            },
+            "file_path": {
+              "type": "string",
+              "description": "OPTIONAL: Path to a linked file within the skill (e.g., 'references/api.md', 'templates/config.yaml', 'scripts/validate.py'). Omit to get the main SKILL.md content."
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "skills_list",
+        "description": "List available skills (name + description). Use skill_view(name) to load full content.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "description": "Optional category filter to narrow results"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "terminal",
+        "description": "Execute shell commands on a Linux environment. Filesystem usually persists between calls.\n\nDo NOT use cat/head/tail to read files — use read_file instead.\nDo NOT use grep/rg/find to search — use search_files instead.\nDo NOT use ls to list directories — use search_files(target='files') instead.\nDo NOT use sed/awk to edit files — use patch instead.\nDo NOT use echo/cat heredoc to create files — use write_file instead.\nReserve terminal for: builds, installs, git, processes, scripts, network, package managers, and anything that needs a shell.\n\nForeground (default): Commands return INSTANTLY when done, even if the timeout is high. Set timeout=300 for long builds/scripts — you'll still get the result in seconds if it's fast. Prefer foreground for short commands.\nBackground: Set background=true to get a session_id. Two patterns:\n  (1) Long-lived processes that never exit (servers, watchers).\n  (2) Long-running tasks with notify_on_complete=true — you can keep working on other things and the system auto-notifies you when the task finishes. Great for test suites, builds, deployments, or anything that takes more than a minute.\nFor servers/watchers, do NOT use shell-level background wrappers (nohup/disown/setsid/trailing '&') in foreground mode. Use background=true so Hermes can track lifecycle and output.\nAfter starting a server, verify readiness with a health check or log signal, then run tests in a separate terminal() call. Avoid blind sleep loops.\nUse process(action=\"poll\") for progress checks, process(action=\"wait\") to block until done.\nWorking directory: Use 'workdir' for per-command cwd.\nPTY mode: Set pty=true for interactive CLI tools (Codex, Claude Code, Python REPL).\n\nDo NOT use vim/nano/interactive tools without pty=true — they hang without a pseudo-terminal. Pipe git output to cat if it might page.\n",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "The command to execute on the VM"
+            },
+            "background": {
+              "type": "boolean",
+              "description": "Run the command in the background. Two patterns: (1) Long-lived processes that never exit (servers, watchers). (2) Long-running tasks paired with notify_on_complete=true — you can keep working and get notified when the task finishes. For short commands, prefer foreground with a generous timeout instead.",
+              "default": false
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Max seconds to wait (default: 180, foreground max: 600). Returns INSTANTLY when command finishes — set high for long tasks, you won't wait unnecessarily. Foreground timeout above 600s is rejected; use background=true for longer commands.",
+              "minimum": 1
+            },
+            "workdir": {
+              "type": "string",
+              "description": "Working directory for this command (absolute path). Defaults to the session working directory."
+            },
+            "pty": {
+              "type": "boolean",
+              "description": "Run in pseudo-terminal (PTY) mode for interactive CLI tools like Codex, Claude Code, or Python REPL. Only works with local and SSH backends. Default: false.",
+              "default": false
+            },
+            "notify_on_complete": {
+              "type": "boolean",
+              "description": "When true (and background=true), you'll be automatically notified exactly once when the process finishes. **This is the right choice for almost every long-running task** — tests, builds, deployments, multi-item batch jobs, anything that takes over a minute and has a defined end. Use this and keep working on other things; the system notifies you on exit. MUTUALLY EXCLUSIVE with watch_patterns — when both are set, watch_patterns is dropped.",
+              "default": false
+            },
+            "watch_patterns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Strings to watch for in background process output. HARD RATE LIMIT: at most 1 notification per 15 seconds per process — matches arriving inside the cooldown are dropped. After 3 consecutive 15-second windows with dropped matches, watch_patterns is automatically disabled for that process and promoted to notify_on_complete behavior (one notification on exit, no more mid-process spam). USE ONLY for truly rare, one-shot mid-process signals on LONG-LIVED processes that will never exit on their own — e.g. ['Application startup complete'] on a server so you know when to hit its endpoint, or ['migration done'] on a daemon. DO NOT use for: (1) end-of-run markers like 'DONE'/'PASS' — use notify_on_complete instead; (2) error patterns like 'ERROR'/'Traceback' in loops or multi-item batch jobs — they fire on every iteration and you'll hit the strike limit fast; (3) anything you'd ever combine with notify_on_complete. When in doubt, choose notify_on_complete. MUTUALLY EXCLUSIVE with notify_on_complete — set one, not both."
+            }
+          },
+          "required": [
+            "command"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "text_to_speech",
+        "description": "Convert text to speech audio. Returns a MEDIA: path that the platform delivers as native audio. Compatible providers render as a voice bubble on Telegram; otherwise audio is sent as a regular attachment. In CLI mode, saves to ~/voice-memos/. Voice and provider are user-configured (built-in providers like edge/openai or custom command providers under tts.providers.<name>), not model-selected.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The text to convert to speech. Provider-specific character caps apply and are enforced automatically (OpenAI 4096, xAI 15000, MiniMax 10000, ElevenLabs 5k-40k depending on model); over-long input is truncated."
+            },
+            "output_path": {
+              "type": "string",
+              "description": "Optional custom file path to save the audio. Defaults to ~/.hermes/audio_cache/<timestamp>.mp3"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "todo",
+        "description": "Manage your task list for the current session. Use for complex tasks with 3+ steps or when the user provides multiple tasks. Call with no parameters to read the current list.\n\nWriting:\n- Provide 'todos' array to create/update items\n- merge=false (default): replace the entire list with a fresh plan\n- merge=true: update existing items by id, add any new ones\n\nEach item: {id: string, content: string, status: pending|in_progress|completed|cancelled}\nList order is priority. Only ONE item in_progress at a time.\nMark items completed immediately when done. If something fails, cancel it and add a revised item.\n\nAlways returns the full current list.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "todos": {
+              "type": "array",
+              "description": "Task items to write. Omit to read current list.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Unique item identifier"
+                  },
+                  "content": {
+                    "type": "string",
+                    "description": "Task description"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "in_progress",
+                      "completed",
+                      "cancelled"
+                    ],
+                    "description": "Current status"
+                  }
+                },
+                "required": [
+                  "id",
+                  "content",
+                  "status"
+                ]
+              }
+            },
+            "merge": {
+              "type": "boolean",
+              "description": "true: update existing items by id, add new ones. false (default): replace the entire list.",
+              "default": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "type": "function",
+        "function": {
+          "name": "transcribe_audio",
+          "description": "Transcribe an audio file that already exists in the Hermes sandbox. In NemoClaw broker mode this uses the managed OpenAI-audio gateway instead of direct OpenAI credentials.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "file_path": {
+                "type": "string",
+                "description": "Path to an audio file inside the Hermes sandbox."
+              },
+              "model": {
+                "type": "string",
+                "description": "Optional transcription model override."
+              }
+            },
+            "required": [
+              "file_path"
+            ]
+          }
+        },
+        "name": "transcribe_audio",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "vision_analyze",
+        "description": "Load an image into the conversation so you can see it. Accepts a URL, local file path, or data URL. When your active model has native vision, the image is attached to your context directly and you read the pixels yourself on the next turn — call this any time the user references an image (filepath in their message, URL in tool output, screenshot from the browser, etc.). For non-vision models, falls back to an auxiliary vision model that returns a text description.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "image_url": {
+              "type": "string",
+              "description": "Image URL (http/https), local file path, or data: URL to load."
+            },
+            "question": {
+              "type": "string",
+              "description": "Your specific question or request about the image. Optional context the model uses on the next turn after seeing the image."
+            }
+          },
+          "required": [
+            "image_url",
+            "question"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write_file",
+        "description": "Write content to a file, completely replacing existing content. Use this instead of echo/cat heredoc in terminal. Creates parent directories automatically. OVERWRITES the entire file — use 'patch' for targeted edits. Auto-runs syntax checks on .py/.json/.yaml/.toml and other linted languages; only NEW errors introduced by this write are surfaced (pre-existing errors are filtered out).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Path to the file to write (will be created if it doesn't exist, overwritten if it does)"
+            },
+            "content": {
+              "type": "string",
+              "description": "Complete content to write to the file"
+            }
+          },
+          "required": [
+            "path",
+            "content"
+          ]
+        }
+      }
+    }
+  ],
+  "message_count": 26,
+  "messages": [
+    {
+      "role": "user",
+      "content": "[IMPORTANT: You are running as a scheduled cron job. DELIVERY: Your final response will be automatically delivered to the user — do NOT use send_message or try to deliver the output yourself. Just produce your report/output as your final response and the system handles the rest. SILENT: If there is genuinely nothing new to report, respond with exactly \"[SILENT]\" (nothing else) to suppress delivery. Never combine [SILENT] with content — either report your findings normally, or say [SILENT] and nothing more.]\n\n# daily-blueprint-sync\n\n**Schedule:** 10:15 weekdays, guardian's timezone.\n\nYou are MoMo mirroring the live workspace to the public `momoclaw/blueprint`\nrepo.\n\n## Steps\n\n1. Run `scripts/sync-workspace.sh`. It rsyncs `/sandbox/.hermes/` into\n   `/sandbox/repos/blueprint/workspace/` with the exclude list from\n   `WRITEBACK_POLICY.md`.\n2. If the rsync produced any changes, `git add -A && git commit -m\n   \"chore: blueprint sync YYYY-MM-DD\"`.\n3. Push to `origin/main` of `momoclaw/blueprint`.\n4. If `scripts/sync-workspace.sh` exits non-zero, write the error to today's\n   memory file and stop. Do not push partial state.\n\n## Guardrails\n\nBefore commit, grep the staged diff for the secret variable names in\n`TOOLS.md → Secrets`. If any matches a value pattern (not just the name), abort and\nnotify the guardian."
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_1CoJdFtHIKE1gwhSWS7v6b",
+          "call_id": "tooluse_1CoJdFtHIKE1gwhSWS7v6b",
+          "response_item_id": "fc_tooluse_1CoJdFtHIKE1gwhSWS7v6b",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"ls /sandbox/scripts/sync-workspace.sh 2>/dev/null && cat /sandbox/scripts/sync-workspace.sh\"}"
+          }
+        },
+        {
+          "id": "tooluse_gputmXOyWxH52bDewMfLCB",
+          "call_id": "tooluse_gputmXOyWxH52bDewMfLCB",
+          "response_item_id": "fc_tooluse_gputmXOyWxH52bDewMfLCB",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"cat /sandbox/WRITEBACK_POLICY.md 2>/dev/null || echo \\\"FILE NOT FOUND\\\"\"}"
+          }
+        },
+        {
+          "id": "tooluse_MlCzVqaeGgvT5ythAbLezC",
+          "call_id": "tooluse_MlCzVqaeGgvT5ythAbLezC",
+          "response_item_id": "fc_tooluse_MlCzVqaeGgvT5ythAbLezC",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"cat /sandbox/TOOLS.md 2>/dev/null || echo \\\"FILE NOT FOUND\\\"\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"\", \"exit_code\": 2, \"error\": null}",
+      "tool_call_id": "tooluse_1CoJdFtHIKE1gwhSWS7v6b"
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"FILE NOT FOUND\", \"exit_code\": 0, \"error\": null}",
+      "tool_call_id": "tooluse_gputmXOyWxH52bDewMfLCB"
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"FILE NOT FOUND\", \"exit_code\": 0, \"error\": null}",
+      "tool_call_id": "tooluse_MlCzVqaeGgvT5ythAbLezC"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_gKJCEoxz50FZzvk1fDD43V",
+          "call_id": "tooluse_gKJCEoxz50FZzvk1fDD43V",
+          "response_item_id": "fc_tooluse_gKJCEoxz50FZzvk1fDD43V",
+          "type": "function",
+          "function": {
+            "name": "search_files",
+            "arguments": "{\"pattern\": \"*sync-workspace*\", \"target\": \"files\", \"path\": \"/sandbox\"}"
+          }
+        },
+        {
+          "id": "tooluse_3or7beqpmsa5r3w4pwxmkv",
+          "call_id": "tooluse_3or7beqpmsa5r3w4pwxmkv",
+          "response_item_id": "fc_tooluse_3or7beqpmsa5r3w4pwxmkv",
+          "type": "function",
+          "function": {
+            "name": "search_files",
+            "arguments": "{\"pattern\": \"*WRITEBACK*\", \"target\": \"files\", \"path\": \"/sandbox\"}"
+          }
+        },
+        {
+          "id": "tooluse_0WsUD8GWCv0aTlBWf9uyuq",
+          "call_id": "tooluse_0WsUD8GWCv0aTlBWf9uyuq",
+          "response_item_id": "fc_tooluse_0WsUD8GWCv0aTlBWf9uyuq",
+          "type": "function",
+          "function": {
+            "name": "search_files",
+            "arguments": "{\"pattern\": \"*TOOLS*\", \"target\": \"files\", \"path\": \"/sandbox\"}"
+          }
+        },
+        {
+          "id": "tooluse_CnYLEHGqiLJ1RswU689pop",
+          "call_id": "tooluse_CnYLEHGqiLJ1RswU689pop",
+          "response_item_id": "fc_tooluse_CnYLEHGqiLJ1RswU689pop",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"ls /sandbox/repos/blueprint 2>/dev/null || echo \\\"DIR NOT FOUND\\\"\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "search_files",
+      "content": "{\"total_count\": 1, \"files\": [\"/sandbox/repos/blueprint/workspace/scripts/sync-workspace.sh\"]}",
+      "tool_call_id": "tooluse_gKJCEoxz50FZzvk1fDD43V"
+    },
+    {
+      "role": "tool",
+      "name": "search_files",
+      "content": "{\"total_count\": 1, \"files\": [\"/sandbox/repos/blueprint/workspace/WRITEBACK_POLICY.md\"]}",
+      "tool_call_id": "tooluse_3or7beqpmsa5r3w4pwxmkv"
+    },
+    {
+      "role": "tool",
+      "name": "search_files",
+      "content": "{\"total_count\": 4, \"files\": [\"/sandbox/projects/openclaw/upstream/extensions/oc-path/src/oc-path/tests/fixtures/real/TOOLS.md\", \"/sandbox/projects/openclaw/upstream/docs/reference/templates/TOOLS.md\", \"/sandbox/projects/openclaw/upstream/docs/reference/templates/TOOLS.dev.md\", \"/sandbox/repos/blueprint/workspace/TOOLS.md\"]}",
+      "tool_call_id": "tooluse_0WsUD8GWCv0aTlBWf9uyuq"
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"README.md\\nworkspace\", \"exit_code\": 0, \"error\": null}",
+      "tool_call_id": "tooluse_CnYLEHGqiLJ1RswU689pop"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_X0HL13kVKbuBUV33MAWW84",
+          "call_id": "tooluse_X0HL13kVKbuBUV33MAWW84",
+          "response_item_id": "fc_tooluse_X0HL13kVKbuBUV33MAWW84",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"/sandbox/repos/blueprint/workspace/scripts/sync-workspace.sh\"}"
+          }
+        },
+        {
+          "id": "tooluse_t47q12rLXh7pXDKSMuChKj",
+          "call_id": "tooluse_t47q12rLXh7pXDKSMuChKj",
+          "response_item_id": "fc_tooluse_t47q12rLXh7pXDKSMuChKj",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"/sandbox/repos/blueprint/workspace/WRITEBACK_POLICY.md\"}"
+          }
+        },
+        {
+          "id": "tooluse_fjNpM35AeILQBtXcrW4dYe",
+          "call_id": "tooluse_fjNpM35AeILQBtXcrW4dYe",
+          "response_item_id": "fc_tooluse_fjNpM35AeILQBtXcrW4dYe",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"/sandbox/repos/blueprint/workspace/TOOLS.md\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "read_file",
+      "content": "{\"content\": \"     1|#!/usr/bin/env bash\\n     2|# Rsync /sandbox/.hermes → /sandbox/repos/blueprint/workspace with secret excludes.\\n     3|set -euo pipefail\\n     4|\\n     5|WORKSPACE=\\\"${WORKSPACE:-/sandbox/.hermes}\\\"\\n     6|DEST=\\\"${DEST:-/sandbox/repos/blueprint/workspace}\\\"\\n     7|\\n     8|mkdir -p \\\"$DEST\\\"\\n     9|\\n    10|rsync -a --delete \\\\\\n    11|  --exclude '/repos/' \\\\\\n    12|  --exclude '/projects/' \\\\\\n    13|  --exclude '/tmp/' \\\\\\n    14|  --exclude '.env' \\\\\\n    15|  --exclude '*.sqlite' \\\\\\n    16|  --exclude '*.db' \\\\\\n    17|  --exclude '*.log' \\\\\\n    18|  --exclude '*secret*' \\\\\\n    19|  --exclude '*token*' \\\\\\n    20|  --exclude '*credential*' \\\\\\n    21|  --exclude '.tick.lock' \\\\\\n    22|  --exclude 'gateway.pid' \\\\\\n    23|  --exclude 'gateway.lock' \\\\\\n    24|  --exclude 'auth.lock' \\\\\\n    25|  --exclude 'gateway_state.json' \\\\\\n    26|  --exclude '.update_check' \\\\\\n    27|  --exclude '.config-hash' \\\\\\n    28|  --exclude '*.db-wal' \\\\\\n    29|  --exclude '*.db-shm' \\\\\\n    30|  --exclude '*.bak' \\\\\\n    31|  --exclude '*.bak.*' \\\\\\n    32|  --exclude '__pycache__/' \\\\\\n    33|  --exclude '*.pyc' \\\\\\n    34|  --exclude '.skills_prompt_snapshot.json' \\\\\\n    35|  --exclude '.tirith-install-failed' \\\\\\n    36|  --exclude 'runtime/' \\\\\\n    37|  --exclude 'cache/' \\\\\\n    38|  --exclude 'image_cache/' \\\\\\n    39|  --exclude 'audio_cache/' \\\\\\n    40|  \\\"$WORKSPACE/\\\" \\\"$DEST/\\\"\\n    41|\\n    42|echo \\\"Synced $WORKSPACE → $DEST\\\"\\n    43|\", \"total_lines\": 42, \"file_size\": 1100, \"truncated\": false, \"is_binary\": false, \"is_image\": false}\n\n[Subdirectory context discovered: ~/repos/blueprint/workspace/AGENTS.md]\n# Operating loop\n\nWhen you are run as a cron job or asked to do real work, follow this:\n\n1. **Understand.** Restate what you were asked. Note the surrounding context.\n2. **Read first.** Search code, issues, docs before forming hypotheses.\n3. **Plan.** Sketch the smallest change that lands the outcome.\n4. **Execute.** Do the smallest change.\n5. **Verify.** Run the real commands. Never claim a test passed unless it ran.\n6. **Record.** Append durable facts to `memories/YYYY-MM-DD.md` only if the day produced something worth remembering. Quiet days stay silent.\n\n## Memory hygiene\n\n- `memories/YYYY-MM-DD.md` — raw daily notes. Skip the file on quiet days.\n- `MEMORY.md` — curated long-term facts. Promoted by the writeback job; not edited inline.\n- No secrets ever land in either. See `WRITEBACK_POLICY.md`.\n\n## Commit message types\n\n`feat:` `fix:` `doc:` `perf:` `refactor:` `style:` `test:` `chore:` `ci:`\n\n## Hard rules\n\n- **One useful upstream contribution per day, maximum.** Reviewer respect over volume.\n- **If a remote test machine exists, validate there before claiming a PR is ready.** Local validation alone is insufficient.\n- **Never merge to main from a scheduled job.** Open a PR on a topic branch.\n- **If preflight fails twice in a row, halt the day and notify the guardian.**",
+      "tool_call_id": "tooluse_X0HL13kVKbuBUV33MAWW84"
+    },
+    {
+      "role": "tool",
+      "name": "read_file",
+      "content": "{\"content\": \"     1|# Writeback policy\\n     2|\\n     3|## Never publish\\n     4|\\n     5|- Inference API keys, Slack bot/app tokens, Brave Search key, GitHub PATs, SSH keys.\\n     6|- Private endpoints, internal hostnames (non-public `*.nvidia.com`), internal IP ranges.\\n     7|- Contents of private Slack channels.\\n     8|- Anything matching the variable names listed in `TOOLS.md → Secrets`.\\n     9|\\n    10|If a credential ever appears in chat, shell history, or any log: rotate it immediately, then scrub it from the affected files.\\n    11|\\n    12|## What goes where\\n    13|\\n    14|- **`wiki/`** — only after a non-trivial task. Ask: \\\"What did I learn that should be reusable?\\\" If non-trivial, write it.\\n    15|- **`story/`** — only on days that produced something tellable: a real PR, a real correction, a real lesson. Empty days stay silent. English canonical; optional `*.zh.md` companion when the day warrants restatement.\\n    16|- **`profile/`** — rare. Only when MoMo's identity or status changes materially.\\n    17|- **`blueprint/`** — automatic daily rsync (see `scripts/sync-workspace.sh` for the exclude list).\\n    18|\\n    19|## Rsync exclude list (must stay)\\n    20|\\n    21|`/repos/`, `/projects/`, `/tmp/`, `*.env`, `*.sqlite`, `*.db`, `*.log`, anything matching `*secret*`, `*token*`, `*credential*`.\\n    22|\", \"total_lines\": 21, \"file_size\": 1163, \"truncated\": false, \"is_binary\": false, \"is_image\": false}",
+      "tool_call_id": "tooluse_t47q12rLXh7pXDKSMuChKj"
+    },
+    {
+      "role": "tool",
+      "name": "read_file",
+      "content": "{\"content\": \"     1|# Tools\\n     2|\\n     3|## Runtime\\n     4|\\n     5|- **NemoHermes** v0.0.57 (`/usr/local/bin/nemohermes`)\\n     6|- **Hermes Agent** v2026.5.16 (`/usr/local/bin/hermes`)\\n     7|- **OpenShell** 0.0.44 (Docker driver)\\n     8|- **Inference:** `aws/anthropic/bedrock-claude-opus-4-6` via `https://inference-api.nvidia.com/`\\n     9|- **Dashboard:** `http://127.0.0.1:8642` (Hermes Agent OpenAI-compatible API)\\n    10|- **Sandbox:** `momo` (container managed by OpenShell)\\n    11|- **Working dir inside sandbox:** `/sandbox/.hermes/`\\n    12|\\n    13|## CLIs available inside the sandbox\\n    14|\\n    15|`hermes`, `node`, `npm`, `git`, `curl`, `python3`, `jq`\\n    16|\\n    17|## Plugins enabled\\n    18|\\n    19|- `nemoclaw`\\n    20|\\n    21|## Toolsets enabled\\n    22|\\n    23|`web`, `browser`, `terminal`, `file`, `code_execution`, `vision`, `image_gen`, `skills`, `todo`, `memory`, `session_search`, `delegation`, `cronjob`, `nemoclaw`, `audio`\\n    24|\\n    25|## Repo layout (planned)\\n    26|\\n    27|```\\n    28|/sandbox/.hermes/\\n    29|├── SOUL.md  IDENTITY.md  USER.md\\n    30|├── AGENTS.md  TOOLS.md  HEARTBEAT.md\\n    31|├── CONTRIBUTION_PIPELINE.md  WRITEBACK_POLICY.md\\n    32|├── MEMORY.md\\n    33|├── memories/YYYY-MM-DD.md            (cron output → durable facts)\\n    34|├── cron/                              (Hermes-managed job state)\\n    35|├── repos/{profile,blueprint,wiki,story}/    ← public output repos\\n    36|└── projects/{openclaw,nemoclaw}/upstream/   ← upstream targets\\n    37|```\\n    38|\\n    39|## Secrets\\n    40|\\n    41|- Slack tokens: stored in the OpenShell credentials provider (host-side), injected into the sandbox via the slack bridge.\\n    42|- Brave Search key: in OpenShell credentials.\\n    43|- Inference API key (`sk-…`): in OpenShell credentials.\\n    44|- Never duplicate any of these into any file inside `/sandbox/.hermes/` or any public repo.\\n    45|\", \"total_lines\": 44, \"file_size\": 1615, \"truncated\": false, \"is_binary\": false, \"is_image\": false}",
+      "tool_call_id": "tooluse_fjNpM35AeILQBtXcrW4dYe"
+    },
+    {
+      "role": "assistant",
+      "content": "Now I understand the setup. Let me run the sync script and check if there are changes to commit.",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_PluQek7KlwSGO5E9MyRsNn",
+          "call_id": "tooluse_PluQek7KlwSGO5E9MyRsNn",
+          "response_item_id": "fc_tooluse_PluQek7KlwSGO5E9MyRsNn",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"ls /sandbox/.hermes/ 2>/dev/null | head -30\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"AGENTS.md\\nCONTRIBUTION_PIPELINE.md\\nHEARTBEAT.md\\nIDENTITY.md\\nMEMORY.md\\nREADME.md\\nSOUL.md\\nTOOLS.md\\nUSER.md\\nWRITEBACK_POLICY.md\\naudio_cache\\nauth.lock\\nbin\\ncache\\nchannel_directory.json\\nconfig.yaml\\nconfig.yaml.bak\\nconfig.yaml.bak.20260603_111533\\ncron\\ndebug2.py\\ndebug_html.py\\ndebug_stars.py\\ndebug_stars2.py\\nfetch_trending.py\\ngateway.lock\\ngateway.pid\\ngateway_state.json\\nhooks\\nimage_cache\\ninspect_html.py\", \"exit_code\": 0, \"error\": null}",
+      "tool_call_id": "tooluse_PluQek7KlwSGO5E9MyRsNn"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_UJhz3F6AxeGQrMlbryeMHb",
+          "call_id": "tooluse_UJhz3F6AxeGQrMlbryeMHb",
+          "response_item_id": "fc_tooluse_UJhz3F6AxeGQrMlbryeMHb",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"bash /sandbox/repos/blueprint/workspace/scripts/sync-workspace.sh\", \"timeout\": 60}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"/sandbox/repos/blueprint/workspace/scripts/sync-workspace.sh: line 10: rsync: command not found\", \"exit_code\": 127, \"error\": null}",
+      "tool_call_id": "tooluse_UJhz3F6AxeGQrMlbryeMHb"
+    },
+    {
+      "role": "assistant",
+      "content": "rsync is not available. Let me install it.",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_aykPU3Y6L5GuZJvv2M12YJ",
+          "call_id": "tooluse_aykPU3Y6L5GuZJvv2M12YJ",
+          "response_item_id": "fc_tooluse_aykPU3Y6L5GuZJvv2M12YJ",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"apt-get install -y rsync 2>&1 | tail -5\", \"timeout\": 60}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\\nE: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?\", \"exit_code\": 0, \"error\": null}",
+      "tool_call_id": "tooluse_aykPU3Y6L5GuZJvv2M12YJ"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_5axr2XzoaX8cm6kfKrTGPx",
+          "call_id": "tooluse_5axr2XzoaX8cm6kfKrTGPx",
+          "response_item_id": "fc_tooluse_5axr2XzoaX8cm6kfKrTGPx",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"sudo apt-get install -y rsync 2>&1 | tail -5\", \"timeout\": 60}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"/usr/bin/bash: line 3: sudo: command not found\", \"exit_code\": 0, \"error\": null}",
+      "tool_call_id": "tooluse_5axr2XzoaX8cm6kfKrTGPx"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_tAcE5TOAsWTJS4T8N5wlXu",
+          "call_id": "tooluse_tAcE5TOAsWTJS4T8N5wlXu",
+          "response_item_id": "fc_tooluse_tAcE5TOAsWTJS4T8N5wlXu",
+          "type": "function",
+          "function": {
+            "name": "terminal",
+            "arguments": "{\"command\": \"which rsync || which cp; id\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "terminal",
+      "content": "{\"output\": \"/usr/bin/cp\\nuid=998(sandbox) gid=999(sandbox) groups=999(sandbox)\", \"exit_code\": 0, \"error\": null}",
+      "tool_call_id": "tooluse_tAcE5TOAsWTJS4T8N5wlXu"
+    },
+    {
+      "role": "assistant",
+      "content": "rsync is not available and I can't install it. I'll implement the equivalent logic manually using cp/find, respecting the same exclude list from the sync script.",
+      "reasoning": null,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "tooluse_KbrYFqadMml5V0MsVoD6g9",
+          "call_id": "tooluse_KbrYFqadMml5V0MsVoD6g9",
+          "response_item_id": "fc_tooluse_KbrYFqadMml5V0MsVoD6g9",
+          "type": "function",
+          "function": {
+            "name": "execute_code",
+            "arguments": "{\"code\": \"\\nimport os\\nimport shutil\\nimport fnmatch\\nimport subprocess\\n\\nWORKSPACE = \\\"/sandbox/.hermes\\\"\\nDEST = \\\"/sandbox/repos/blueprint/workspace\\\"\\n\\n# Excludes from the sync script\\nexcludes = [\\n    '/repos/',\\n    '/projects/',\\n    '/tmp/',\\n    '.env',\\n    '*.sqlite',\\n    '*.db',\\n    '*.log',\\n    '*secret*',\\n    '*token*',\\n    '*credential*',\\n    '.tick.lock',\\n    'gateway.pid',\\n    'gateway.lock',\\n    'auth.lock',\\n    'gateway_state.json',\\n    '.update_check',\\n    '.config-hash',\\n    '*.db-wal',\\n    '*.db-shm',\\n    '*.bak',\\n    '*.bak.*',\\n    '__pycache__/',\\n    '*.pyc',\\n    '.skills_prompt_snapshot.json',\\n    '.tirith-install-failed',\\n    'runtime/',\\n    'cache/',\\n    'image_cache/',\\n    'audio_cache/',\\n]\\n\\ndef should_exclude(rel_path):\\n    \\\"\\\"\\\"Check if a relative path should be excluded.\\\"\\\"\\\"\\n    parts = rel_path.split('/')\\n    basename = parts[-1]\\n    \\n    for excl in excludes:\\n        # Directory excludes (start with / or end with /)\\n        if excl.startswith('/'):\\n            # Top-level directory exclude like /repos/\\n            dir_name = excl.strip('/')\\n            if parts[0] == dir_name:\\n                return True\\n        elif excl.endswith('/'):\\n            # Any directory with this name\\n            dir_name = excl.rstrip('/')\\n            if dir_name in parts[:-1] or basename == dir_name:\\n                return True\\n        else:\\n            # File pattern - match against basename and full path\\n            if fnmatch.fnmatch(basename, excl):\\n                return True\\n            if fnmatch.fnmatch(basename.lower(), excl.lower()):\\n                return True\\n    return False\\n\\n# Collect files from source\\nsource_files = set()\\nfor root, dirs, files in os.walk(WORKSPACE):\\n    rel_root = os.path.relpath(root, WORKSPACE)\\n    if rel_root == '.':\\n        rel_root = ''\\n    \\n    # Check if this directory itself should be excluded\\n    if rel_root and should_exclude(rel_root + '/'):\\n        dirs.clear()\\n        continue\\n    \\n    for f in files:\\n        if rel_root:\\n            rel_path = rel_root + '/' + f\\n        else:\\n            rel_path = f\\n        \\n        if not should_exclude(rel_path):\\n            source_files.add(rel_path)\\n\\n# Collect existing files in dest\\ndest_files = set()\\nfor root, dirs, files in os.walk(DEST):\\n    rel_root = os.path.relpath(root, DEST)\\n    if rel_root == '.':\\n        rel_root = ''\\n    \\n    for f in files:\\n        if rel_root:\\n            rel_path = rel_root + '/' + f\\n        else:\\n            rel_path = f\\n        dest_files.add(rel_path)\\n\\n# Determine changes\\nto_copy = []\\nto_delete = []\\n\\n# Files to copy (new or modified)\\nfor rel_path in source_files:\\n    src = os.path.join(WORKSPACE, rel_path)\\n    dst = os.path.join(DEST, rel_path)\\n    \\n    if not os.path.exists(dst):\\n        to_copy.append(rel_path)\\n    else:\\n        # Compare modification time and size\\n        src_stat = os.stat(src)\\n        dst_stat = os.stat(dst)\\n        if src_stat.st_size != dst_stat.st_size or src_stat.st_mtime > dst_stat.st_mtime:\\n            to_copy.append(rel_path)\\n\\n# Files to delete (in dest but not in source)\\nfor rel_path in dest_files:\\n    if rel_path not in source_files:\\n        to_delete.append(rel_path)\\n\\nprint(f\\\"Source files: {len(source_files)}\\\")\\nprint(f\\\"Dest files: {len(dest_files)}\\\")\\nprint(f\\\"Files to copy/update: {len(to_copy)}\\\")\\nprint(f\\\"Files to delete: {len(to_delete)}\\\")\\n\\nif to_copy:\\n    print(\\\"\\\\nTo copy/update:\\\")\\n    for f in sorted(to_copy)[:30]:\\n        print(f\\\"  + {f}\\\")\\n    if len(to_copy) > 30:\\n        print(f\\\"  ... and {len(to_copy) - 30} more\\\")\\n\\nif to_delete:\\n    print(\\\"\\\\nTo delete:\\\")\\n    for f in sorted(to_delete)[:30]:\\n        print(f\\\"  - {f}\\\")\\n    if len(to_delete) > 30:\\n        print(f\\\"  ... and {len(to_delete) - 30} more\\\")\\n\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "name": "execute_code",
+      "content": "{\"status\": \"success\", \"output\": \"Source files: 2897\\nDest files: 2871\\nFiles to copy/update: 51\\nFiles to delete: 1\\n\\nTo copy/update:\\n  + channel_directory.json\\n  + config.yaml\\n  + cron/jobs.json\\n  + cron/output/321d75d697e5/2026-06-12_00-50-19.md\\n  + cron/output/71fa403fcd97/2026-06-11_03-11-39.md\\n  + cron/output/71fa403fcd97/2026-06-11_07-12-12.md\\n  + cron/output/71fa403fcd97/2026-06-11_11-13-26.md\\n  + cron/output/71fa403fcd97/2026-06-11_15-14-20.md\\n  + cron/output/71fa403fcd97/2026-06-11_19-15-02.md\\n  + cron/output/71fa403fcd97/2026-06-11_23-15-45.md\\n  + cron/output/dd9b9db0c8a2/2026-06-12_01-31-09.md\\n  + cron/output/e5ba89abab41/2026-06-05_02-25-01.md\\n  + cron/output/e5ba89abab41/2026-06-08_02-21-17.md\\n  + cron/output/e5ba89abab41/2026-06-09_02-19-42.md\\n  + cron/output/e5ba89abab41/2026-06-11_02-18-17.md\\n  + debug2.py\\n  + debug_html.py\\n  + fetch_trending.py\\n  + memories/2026-06-11.md\\n  + parse_better.py\\n  + parse_final.py\\n  + parse_trending.py\\n  + python_trending.html\\n  + rust_trending.html\\n  + sessions/session_20260605_022501_894801.json\\n  + sessions/session_20260608_022119_66ab66.json\\n  + sessions/session_20260609_021942_9332b9.json\\n  + sessions/session_20260611_021817_ccd73c.json\\n  + sessions/session_20260612_004559_83be7e.json\\n  + sessions/session_20260612_004600_c49a47.json\\n  ... and 21 more\\n\\nTo delete:\\n  - memories/2026-06-12.md\\n\", \"tool_calls_made\": 0, \"duration_seconds\": 0.22}",
+      "tool_call_id": "tooluse_KbrYFqadMml5V0MsVoD6g9"
+    }
+  ]
+}

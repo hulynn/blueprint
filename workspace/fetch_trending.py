@@ -1,5 +1,5 @@
-import subprocess
 import re
+import subprocess
 import json
 
 def fetch_trending(language):
@@ -7,39 +7,46 @@ def fetch_trending(language):
     result = subprocess.run(["curl", "-s", url], capture_output=True, text=True)
     html = result.stdout
     
-    repos = re.findall(r'<h2 class="h3 lh-condensed">.*?<a href="(/[^"]+)"', html, re.DOTALL)
-    descriptions = re.findall(r'<p class="col-9 color-fg-muted my-1 pr-4">\s*(.*?)\s*</p>', html, re.DOTALL)
-    stars = re.findall(r'stargazers.*?>\s*([\d,]+)\s*</a>', html, re.DOTALL)
-    today_stars = re.findall(r'([\d,]+)\s*stars today', html)
+    articles = re.findall(r'<article class="Box-row.*?">(.*?)</article>', html, re.DOTALL)
+    if not articles:
+        articles = re.findall(r'<article class="Box-row">(.*?)</article>', html, re.DOTALL)
     
-    results = []
-    for i in range(min(5, len(repos))):
-        repo_name = repos[i].strip('/')
-        desc = descriptions[i].strip() if i < len(descriptions) else 'No description'
-        star = stars[i] if i < len(stars) else 'N/A'
-        today = today_stars[i] if i < len(today_stars) else 'N/A'
-        results.append({
-            "repo": repo_name,
+    repos = []
+    for art in articles[:5]:
+        name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="/([^"]+)"', art, re.DOTALL)
+        repo_name = name_match.group(1).strip() if name_match else 'unknown'
+        
+        desc_match = re.search(r'<p class="col-9[^"]*"[^>]*>(.*?)</p>', art, re.DOTALL)
+        desc = ''
+        if desc_match:
+            desc = re.sub(r'<[^>]+>', '', desc_match.group(1)).strip()
+        
+        stars_match = re.search(r'/stargazers"[^>]*>\s*([\d,]+)\s*</a>', art, re.DOTALL)
+        if not stars_match:
+            stars_match = re.search(r'stargazers.*?>([\d,]+)</a>', art, re.DOTALL)
+        stars = stars_match.group(1).strip() if stars_match else ''
+        
+        forks_match = re.search(r'/forks"[^>]*>\s*([\d,]+)\s*</a>', art, re.DOTALL)
+        if not forks_match:
+            forks_match = re.search(r'/members"[^>]*>\s*([\d,]+)\s*</a>', art, re.DOTALL)
+        forks = forks_match.group(1).strip() if forks_match else ''
+        
+        today_match = re.search(r'([\d,]+)\s*stars today', art)
+        today = today_match.group(1).strip() if today_match else ''
+        
+        repos.append({
+            "name": repo_name,
             "description": desc,
-            "total_stars": star,
+            "stars": stars,
+            "forks": forks,
             "stars_today": today
         })
-    return results
+    
+    return repos
 
-languages = ["python", "typescript", "rust"]
-output = {}
+results = {}
+for lang in ["python", "typescript", "rust"]:
+    print(f"Fetching {lang}...")
+    results[lang] = fetch_trending(lang)
 
-for lang in languages:
-    print(f"\n=== {lang.upper()} TRENDING ===")
-    trending = fetch_trending(lang)
-    output[lang] = trending
-    for i, repo in enumerate(trending, 1):
-        print(f"{i}. {repo['repo']}")
-        print(f"   Description: {repo['description']}")
-        print(f"   Total Stars: {repo['total_stars']} | Stars today: {repo['stars_today']}")
-        print()
-
-with open("/sandbox/.hermes/trending_results.json", "w") as f:
-    json.dump(output, f, indent=2)
-
-print("Results saved to /sandbox/.hermes/trending_results.json")
+print("\n" + json.dumps(results, indent=2))

@@ -13,7 +13,7 @@ replicate `rsync -a --delete --exclude ...` with Python stdlib:
 import os, shutil, filecmp, fnmatch
 
 EXCLUDE_DIRS = {'repos', 'projects', 'tmp', 'runtime', 'cache', '__pycache__',
-                'image_cache', 'audio_cache'}
+                'image_cache', 'audio_cache', 'logs'}
 EXCLUDE_GLOBS = ['*.env', '*.sqlite', '*.db', '*.db-wal', '*.db-shm',
                  '*.log', '*secret*', '*token*', '*credential*',
                  '*.bak', '*.bak.*', '*.pyc']
@@ -76,6 +76,14 @@ def sync_dirs(src, dst):
 **Important:** The original `sync-workspace.sh` excludes `*.db` but NOT `*.db-wal`
 or `*.db-shm` — `fnmatch.fnmatch('state.db-wal', '*.db')` returns `False` because
 the suffix continues past `.db`. Always include `*.db-wal` and `*.db-shm` explicitly.
+
+**Path-component checking:** When using `should_exclude` on relative paths (not
+just basenames), split on `/` and check each component against DIR_EXCLUDES.
+Otherwise a file at `logs/curator/report.md` won't be excluded if you only check
+the basename `report.md`. The `os.walk` pruning via `dirnames[:]` handles most
+cases, but for the `--delete` phase (walking the destination), you must also guard
+against path components that belong to excluded directories that were copied before
+the exclude was added.
 
 **Change detection:** Use `filecmp.cmp(src, dst, shallow=False)` (byte-level
 comparison), NOT `st_mtime` comparison. Mtime checks miss changes when the source
@@ -186,6 +194,7 @@ These appear in Hermes workspaces and should be excluded from public sync:
 | `.tirith-install-failed` | Runtime flag |
 | `config.yaml` | **Must be redacted** — often contains API keys |
 | `image_cache/`, `audio_cache/` | Binary caches (large, no value) |
+| `logs/` | Curator reports, debug logs (internal operational data) |
 
 ## Network Push Failures in Sandboxes
 
@@ -195,9 +204,9 @@ Common failure modes when pushing from sandboxed environments:
 - **Resolution:** commit locally, record in daily memory, push when network
   available. Do NOT partially push or force push.
 - Both failures are persistent in the current sandbox config (confirmed on
-  every sync run: 2026-06-05, 2026-06-08, 2026-06-09, 2026-06-10). Commits
-  accumulate locally — as of 2026-06-10 the blueprint repo is 4 commits ahead
-  of origin/main. Manual push required when network access is restored:
+  every sync run: 2026-06-05, 2026-06-08, 2026-06-09, 2026-06-10, 2026-06-11).
+  Commits accumulate locally — as of 2026-06-11 the blueprint repo is 5 commits
+  ahead of origin/main. Manual push required when network access is restored:
   ```bash
   cd /sandbox/repos/blueprint && git push origin main
   ```
