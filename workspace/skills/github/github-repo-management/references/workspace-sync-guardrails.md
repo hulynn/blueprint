@@ -89,7 +89,11 @@ the exclude was added.
 comparison), NOT `st_mtime` comparison. Mtime checks miss changes when the source
 file was modified but its mtime is older than the destination (e.g. after a
 restore or copy that doesn't preserve timestamps properly). `filecmp.cmp` with
-`shallow=False` always gives the ground truth.
+`shallow=False` always gives the ground truth. Additionally, mtime comparison
+will show false-positives for files that were redacted in the destination on
+a prior run — the destination's mtime is newer, but the source hasn't changed,
+so mtime logic skips the file. This silently prevents re-redaction of keys
+that were re-copied. Use `filecmp.cmp` to catch this.
 
 ## Pre-Commit Secret Scanning
 
@@ -204,8 +208,8 @@ Common failure modes when pushing from sandboxed environments:
 - **Resolution:** commit locally, record in daily memory, push when network
   available. Do NOT partially push or force push.
 - Both failures are persistent in the current sandbox config (confirmed on
-  every sync run: 2026-06-05, 2026-06-08, 2026-06-09, 2026-06-10, 2026-06-11).
-  Commits accumulate locally — as of 2026-06-11 the blueprint repo is 5 commits
+  every sync run: 2026-06-05 through 2026-06-12).
+  Commits accumulate locally — as of 2026-06-12 the blueprint repo is 6 commits
   ahead of origin/main. Manual push required when network access is restored:
   ```bash
   cd /sandbox/repos/blueprint && git push origin main
@@ -215,8 +219,13 @@ Common failure modes when pushing from sandboxed environments:
 
 1. Run sync (rsync or Python emulation with expanded exclude list)
 2. Remove runtime artifacts missed by excludes (post-sync cleanup pass)
-3. Scan staged content for secrets using regex on raw file bytes → abort if found
-4. Redact known config files (api_key fields) + session files containing keys
+3. **Redact secrets in the DESTINATION before staging** — the source
+   (`/sandbox/.hermes/config.yaml`) always contains real keys. Every sync
+   copies the real key into the destination. Redaction must happen after copy,
+   before `git add`. This is not a one-time fix; it recurs every run.
+4. Scan staged diff (`git diff --cached`) for secret regex matches — abort if any
+   `sk-[a-zA-Z0-9]{20,}` survives. Note: the truncated mention `sk-qXn...QsrA`
+   (13 chars, contains literal dots) is safe — it does NOT match the 20+ alnum regex.
 5. `git add -A && git commit`
 6. Push (with graceful failure handling for network issues)
 7. If push fails, record in daily memory file for manual follow-up
