@@ -3,6 +3,7 @@ name: daily-intelligence-briefing
 description: "Autonomous multi-source intelligence gathering, synthesis, and delivery as a scheduled briefing."
 version: 1.3.0
 tags: [trending, radar, cron, briefing, synthesis, github-trending, autonomous]
+related_skills: [periodic-knowledge-writeback]
 triggers:
   - daily trending radar
   - morning briefing
@@ -51,7 +52,7 @@ One sentence: what would push the agent's own capabilities.
 ## Sources and techniques
 
 ### GitHub Trending
-- **Preferred: browser-based fetching** — Use `delegate_task` with `["browser"]` toolset per language. More robust than curl+regex when GitHub changes HTML structure. Each subagent navigates to the trending page and extracts data directly.
+- **Preferred: browser-based fetching** — Use `delegate_task` with `["web", "browser"]` toolsets per language. Including both gives the subagent fallback options (web_search if page load fails). More robust than curl+regex when GitHub changes HTML structure. Each subagent navigates to the trending page and extracts data directly.
 - **Fallback: curl + regex** — Fetch `https://github.com/trending/{language}?since=daily` via curl and parse HTML (see `references/github-trending-scrape.md`). Use this if browser toolset is unavailable.
 - Languages to check: configured per job, typically Python, TypeScript, Rust
 

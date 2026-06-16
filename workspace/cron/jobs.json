@@ -20,15 +20,15 @@
       "schedule_display": "45 0 * * 1-5",
       "repeat": {
         "times": null,
-        "completed": 7
+        "completed": 8
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-06-04T02:26:21.969203+00:00",
-      "next_run_at": "2026-06-16T00:45:00+00:00",
-      "last_run_at": "2026-06-15T00:53:57.115036+00:00",
+      "next_run_at": "2026-06-17T00:45:00+00:00",
+      "last_run_at": "2026-06-16T00:49:08.580023+00:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -57,15 +57,15 @@
       "schedule_display": "30 1 * * 1-5",
       "repeat": {
         "times": null,
-        "completed": 7
+        "completed": 8
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-06-04T02:26:22.198375+00:00",
-      "next_run_at": "2026-06-16T01:30:00+00:00",
-      "last_run_at": "2026-06-15T01:31:43.561171+00:00",
+      "next_run_at": "2026-06-17T01:30:00+00:00",
+      "last_run_at": "2026-06-16T01:30:58.890300+00:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -94,15 +94,15 @@
       "schedule_display": "15 2 * * 1-5",
       "repeat": {
         "times": null,
-        "completed": 6
+        "completed": 7
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-06-04T02:26:22.395832+00:00",
-      "next_run_at": "2026-06-16T02:15:00+00:00",
-      "last_run_at": "2026-06-12T02:18:36.456911+00:00",
+      "next_run_at": "2026-06-17T02:15:00+00:00",
+      "last_run_at": "2026-06-15T02:19:22.495958+00:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -131,15 +131,15 @@
       "schedule_display": "every 240m",
       "repeat": {
         "times": null,
-        "completed": 65
+        "completed": 71
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-06-04T02:26:22.593639+00:00",
-      "next_run_at": "2026-06-15T03:33:04.018805+00:00",
-      "last_run_at": "2026-06-14T23:33:04.018805+00:00",
+      "next_run_at": "2026-06-16T03:42:05.937457+00:00",
+      "last_run_at": "2026-06-15T23:42:05.937457+00:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -149,5 +149,5 @@
       "workdir": "/sandbox/.hermes"
     }
   ],
-  "updated_at": "2026-06-15T02:15:45.593301+00:00"
+  "updated_at": "2026-06-16T02:15:00.739566+00:00"
 }

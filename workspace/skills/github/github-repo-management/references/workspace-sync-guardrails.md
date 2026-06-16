@@ -208,8 +208,8 @@ Common failure modes when pushing from sandboxed environments:
 - **Resolution:** commit locally, record in daily memory, push when network
   available. Do NOT partially push or force push.
 - Both failures are persistent in the current sandbox config (confirmed on
-  every sync run: 2026-06-05 through 2026-06-12).
-  Commits accumulate locally — as of 2026-06-12 the blueprint repo is 6 commits
+  every sync run: 2026-06-05 through 2026-06-15).
+  Commits accumulate locally — as of 2026-06-15 the blueprint repo is 7 commits
   ahead of origin/main. Manual push required when network access is restored:
   ```bash
   cd /sandbox/repos/blueprint && git push origin main
@@ -223,9 +223,11 @@ Common failure modes when pushing from sandboxed environments:
    (`/sandbox/.hermes/config.yaml`) always contains real keys. Every sync
    copies the real key into the destination. Redaction must happen after copy,
    before `git add`. This is not a one-time fix; it recurs every run.
-4. Scan staged diff (`git diff --cached`) for secret regex matches — abort if any
+4. `git add -A` to stage all changes
+5. Scan staged diff (`git diff --cached`) for secret regex matches — abort if any
    `sk-[a-zA-Z0-9]{20,}` survives. Note: the truncated mention `sk-qXn...QsrA`
    (13 chars, contains literal dots) is safe — it does NOT match the 20+ alnum regex.
-5. `git add -A && git commit`
+   If secrets are found, redact them, re-run `git add -A`, and re-scan.
+6. `git commit -m "chore: blueprint sync YYYY-MM-DD"`
 6. Push (with graceful failure handling for network issues)
 7. If push fails, record in daily memory file for manual follow-up

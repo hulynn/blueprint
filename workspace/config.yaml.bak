@@ -1,0 +1,45 @@
+_config_version: 12
+model:
+  default: aws/anthropic/bedrock-claude-opus-4-6
+  provider: custom
+  base_url: "https://inference.local/v1"
+terminal:
+  backend: local
+  timeout: 180
+agent:
+  max_turns: 60
+  reasoning_effort: medium
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+skills:
+  creation_nudge_interval: 15
+display:
+  compact: false
+  tool_progress: all
+plugins:
+  enabled:
+  - nemoclaw
+platform_toolsets:
+  api_server:
+  - web
+  - browser
+  - terminal
+  - file
+  - code_execution
+  - vision
+  - image_gen
+  - skills
+  - todo
+  - memory
+  - session_search
+  - delegation
+  - cronjob
+  - nemoclaw
+  - audio
+platforms:
+  api_server:
+    enabled: true
+    extra:
+      port: 18642
+      host: 127.0.0.1
