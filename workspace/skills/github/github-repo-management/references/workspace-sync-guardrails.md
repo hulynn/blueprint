@@ -13,7 +13,9 @@ replicate `rsync -a --delete --exclude ...` with Python stdlib:
 import os, shutil, filecmp, fnmatch
 
 EXCLUDE_DIRS = {'repos', 'projects', 'tmp', 'runtime', 'cache', '__pycache__',
-                'image_cache', 'audio_cache', 'logs'}
+                'image_cache', 'audio_cache', 'logs', 'sessions', 'lsp',
+                'plugins', 'platforms', 'hooks', 'bin', 'pairing', 'skins',
+                'profiles', 'sandboxes'}
 EXCLUDE_GLOBS = ['*.env', '*.sqlite', '*.db', '*.db-wal', '*.db-shm',
                  '*.log', '*secret*', '*token*', '*credential*',
                  '*.bak', '*.bak.*', '*.pyc']
@@ -199,6 +201,12 @@ These appear in Hermes workspaces and should be excluded from public sync:
 | `config.yaml` | **Must be redacted** — often contains API keys |
 | `image_cache/`, `audio_cache/` | Binary caches (large, no value) |
 | `logs/` | Curator reports, debug logs (internal operational data) |
+| `sessions/` | Conversation history JSONL/JSON (large, contains secrets) |
+| `lsp/` | Language server installs (node_modules bloat, no value) |
+| `plugins/` | Plugin source (internal, often has `__pycache__`) |
+| `platforms/` | Platform adapter runtime state |
+| `hooks/`, `bin/`, `skins/` | Internal runtime directories |
+| `pairing/`, `profiles/`, `sandboxes/` | Runtime state, no public value |
 
 ## Network Push Failures in Sandboxes
 
@@ -208,9 +216,8 @@ Common failure modes when pushing from sandboxed environments:
 - **Resolution:** commit locally, record in daily memory, push when network
   available. Do NOT partially push or force push.
 - Both failures are persistent in the current sandbox config (confirmed on
-  every sync run: 2026-06-05 through 2026-06-15).
-  Commits accumulate locally — as of 2026-06-15 the blueprint repo is 7 commits
-  ahead of origin/main. Manual push required when network access is restored:
+  every sync run since 2026-06-05). Commits accumulate locally. Manual push
+  required when network access is restored:
   ```bash
   cd /sandbox/repos/blueprint && git push origin main
   ```
@@ -219,7 +226,8 @@ Common failure modes when pushing from sandboxed environments:
 
 1. Run sync (rsync or Python emulation with expanded exclude list)
 2. Remove runtime artifacts missed by excludes (post-sync cleanup pass)
-3. **Redact secrets in the DESTINATION before staging** — the source
+3. Remove empty directories left behind by the cleanup pass (`os.walk(topdown=False)`)
+4. **Redact secrets in the DESTINATION before staging** — the source
    (`/sandbox/.hermes/config.yaml`) always contains real keys. Every sync
    copies the real key into the destination. Redaction must happen after copy,
    before `git add`. This is not a one-time fix; it recurs every run.

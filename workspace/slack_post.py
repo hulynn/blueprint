@@ -1,41 +1,36 @@
-import os, json, base64, urllib.request, urllib.parse
+import os, base64, json, urllib.request, urllib.parse
 
-# Decode slack config
-config_b64 = os.environ.get("NEMOCLAW_SLACK_CONFIG_B64", "")
+config_b64 = os.environ.get('NEMOCLAW_SLACK_CONFIG_B64', '')
 if not config_b64:
-    print("No NEMOCLAW_SLACK_CONFIG_B64 found")
+    print("ERROR: No NEMOCLAW_SLACK_CONFIG_B64")
     exit(1)
 
 config = json.loads(base64.b64decode(config_b64))
-token = config.get("bot_token", "")
+token = config.get('bot_token', '')
 if not token:
-    print("No bot_token in slack config")
-    print("Keys available:", list(config.keys()))
+    print("ERROR: No bot_token in config")
     exit(1)
 
 channel = "C0B741YC2T0"
-
-message = """📡 *Trending Radar — 2026-06-11*
+text = """☀️ *Daily Trending Radar — 2026-06-17*
 
 *Trend brief*
-• *microsoft/markitdown* (Python, +2,014⭐ today) — Convert any file format to Markdown for LLM pipelines. Massive spike signals growing "feed everything to LLMs" pattern.
-• *jj-vcs/jj* (Rust, +43⭐) — Git-compatible VCS with simpler mental model. Gaining traction as next-gen git.
-• *twentyhq/twenty* (TypeScript, +369⭐) — Open-source Salesforce alternative. Community-driven CRM is hot again.
-• *pydantic/pydantic-ai* (Python, +390⭐) — Agent framework using Pydantic for structured LLM interactions. Typed agents niche heating up.
-• *astral-sh/uv* (Rust, +77⭐) — Fastest Python package manager, relentless climb (54k total). Table-stakes for Python dev.
+1. *karpathy/LLM101n* (Python, +280⭐) — "Build a Storyteller" course back on top; foundational LLM education surging.
+2. *unionlabs/union* (Rust, +357⭐) — ZK bridging protocol; highest daily gain across all languages today.
+3. *jj-vcs/jj* (Rust, +259⭐) — Git-compatible VCS reimagined; devs actively seeking git UX alternatives.
+4. *langgenius/dify* (TypeScript, +308⭐) — Open-source LLM app platform (agentic workflows + RAG); 2nd day trending.
+5. *microsoft/RD-Agent* (Python, +108⭐) — Microsoft's agent for data-driven AI research scenarios.
 
 *Builder signal*
-• Karpathy's LLM101n (+479⭐) still trending — educational LLM content w/ clear pedagogy works.
-• Rolldown (Rust bundler, +27⭐) gaining ground — Vite ecosystem consolidating around Rust tooling.
-• _(No whitelisted accounts in USER.md yet — add handles to get account-specific signals.)_
+_(No whitelisted accounts in USER.md yet — add handles to activate.)_
 
 *Learning route*
-Explore pydantic-ai's agent abstractions — typed, schema-first agents vs prompt-chain agents will inform better tool design.
+Study jj-vcs's architecture — a Rust VCS gaining 259⭐/day means devs want better conflict resolution + git UX. Understanding its CRDT-based model teaches modern version control design.
 
 *Growth task*
-Integrate markitdown into MoMo's doc pipeline so any file the guardian drops (PDF, DOCX, PPTX) becomes LLM-ready context."""
+Integrate GitHub Events API tracking so builder-signal auto-populates once guardian adds handles to USER.md."""
 
-data = json.dumps({"channel": channel, "text": message}).encode("utf-8")
+data = json.dumps({"channel": channel, "text": text}).encode()
 req = urllib.request.Request(
     "https://slack.com/api/chat.postMessage",
     data=data,
@@ -46,11 +41,10 @@ req = urllib.request.Request(
 )
 
 try:
-    resp = urllib.request.urlopen(req, timeout=15)
+    resp = urllib.request.urlopen(req)
     result = json.loads(resp.read())
-    if result.get("ok"):
-        print(f"Posted to #{channel}, ts={result.get('ts')}")
-    else:
-        print(f"Slack API error: {result.get('error')}")
+    print(f"OK: {result.get('ok')}, ts: {result.get('ts', 'n/a')}")
+    if not result.get('ok'):
+        print(f"Error: {result.get('error')}")
 except Exception as e:
     print(f"Request failed: {e}")
