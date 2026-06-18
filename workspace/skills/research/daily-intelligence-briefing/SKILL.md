@@ -1,7 +1,7 @@
 ---
 name: daily-intelligence-briefing
 description: "Autonomous multi-source intelligence gathering, synthesis, and delivery as a scheduled briefing."
-version: 1.3.0
+version: 1.4.0
 tags: [trending, radar, cron, briefing, synthesis, github-trending, autonomous]
 related_skills: [periodic-knowledge-writeback]
 triggers:
@@ -25,11 +25,12 @@ Autonomous cron job pattern for gathering signals from multiple sources, synthes
 
 ## Workflow
 
-1. **Read configuration** — Load `USER.md` for whitelisted accounts, timezone, delivery channel. Load `MEMORY.md` for long-term context.
-2. **Gather in parallel** — Use `delegate_task` with batch mode (up to 3 concurrent) for independent source fetches. Each subagent gets `["terminal", "web"]` toolsets.
-3. **Synthesize** — Combine results into the output format specified by the job prompt. Keep it scannable on mobile.
-4. **Persist** — Write to `memories/YYYY-MM-DD.md` under an appropriate heading. Create the `memories/` directory if missing.
-5. **Deliver** — Check the `deliver` field in the cron job config (`/sandbox/.hermes/cron/jobs.json`) to know the authoritative delivery target. Two paths:
+1. **Confirm delivery mode FIRST** — Check if the cron system banner says "Your final response will be automatically delivered." If yes, STOP thinking about delivery — just produce the brief as your final response. Do NOT attempt manual Slack posting, send_message, or API calls. This check takes zero tool calls and prevents wasted effort.
+2. **Read configuration** — Load `USER.md` for whitelisted accounts, timezone, delivery channel. Load `MEMORY.md` for long-term context.
+3. **Gather in parallel** — Use `delegate_task` with batch mode (up to 3 concurrent) for independent source fetches. Each subagent gets `["web"]` toolsets (sufficient for fetching trending pages).
+4. **Synthesize** — Combine results into the output format specified by the job prompt. Keep it scannable on mobile.
+5. **Persist** — Write to `memories/YYYY-MM-DD.md` under an appropriate heading. Create the `memories/` directory if missing.
+6. **Deliver** — Almost always handled by step 1 (auto-delivery). Only check the `deliver` field in `/sandbox/.hermes/cron/jobs.json` if the cron banner is absent. Two paths:
    - **Auto-delivery (preferred, almost always correct):** The cron system delivers the agent's final response to the target in `deliver` (e.g. `"slack:C0B741YC2T0"`). Just produce the full formatted brief as your final response. No manual posting needed. This is the common case — well-configured cron jobs set `deliver` at creation time.
    - **Secondary channel (manual fallback):** Only needed if you must post to a channel DIFFERENT from the job's `deliver` target (extremely rare). Read `SLACK_BOT_TOKEN` from `/sandbox/.hermes/.env`, then use `curl --noproxy '*'` to post to `https://slack.com/api/chat.postMessage`. Write a Python script to a temp file (avoid `-c` flag which requires approval) and execute it. Do NOT rely on `NEMOCLAW_SLACK_CONFIG_B64` — it only contains `allowedChannels`, no `bot_token`.
 
@@ -71,7 +72,7 @@ One sentence: what would push the agent's own capabilities.
 1b. **Cron delivery config** — The `deliver` field in `/sandbox/.hermes/cron/jobs.json` is the single source of truth for where a job's output goes. Env vars like `HERMES_CRON_AUTO_DELIVER_PLATFORM` confirm the platform but the job config has the full `platform:channel_id` target. Read the job config once at start to avoid wasted time on manual posting.
 2. **No whitelist configured** — If `USER.md` lacks a social accounts whitelist, don't hallucinate accounts. Note the gap and still deliver the rest of the brief.
 3. **Mobile readability** — Guardian reads on mobile. Use bold project names, keep descriptions to one line, avoid tables wider than ~60 chars.
-4. **Delivery routing** — The authoritative delivery target is the `deliver` field in `/sandbox/.hermes/cron/jobs.json` (e.g. `"slack:C0B741YC2T0"`). Do NOT waste time inspecting env vars or trying to manually post — just read the job config to confirm, then trust that your final response will be auto-delivered.
+4. **Delivery routing — DO NOT MANUALLY POST** — Cron jobs inject a banner: "Your final response will be automatically delivered to the user — do NOT use send_message or try to deliver the output yourself." If you see this banner, delivery is fully handled. Do not inspect env vars, write Slack posting scripts, or call send_message. Just produce the brief as your final response. The `deliver` field in `/sandbox/.hermes/cron/jobs.json` confirms the target but you should not need to read it when the banner is present.
    - If `deliver` matches the target channel in the prompt → auto-delivery handles everything; just produce the brief as your final response.
    - If `deliver` is `"local"` but the prompt asks for Slack delivery → post manually: read `SLACK_BOT_TOKEN` from `/sandbox/.hermes/.env` (NOT from `NEMOCLAW_SLACK_CONFIG_B64` which only has `allowedChannels`). Write a temp Python script (avoid `python3 -c` which triggers approval). Use `curl --noproxy '*'` to POST. Verify `"ok": true` in response.
 5. **Subagent HTML parsing** — GitHub trending HTML structure changes. If regex parsing fails, use the `["browser"]` toolset instead for more reliable extraction.

@@ -11,6 +11,10 @@ rsync -a --delete \
   --exclude '/repos/' \
   --exclude '/projects/' \
   --exclude '/tmp/' \
+  --exclude '/sessions/' \
+  --exclude '/logs/' \
+  --exclude '/lsp/' \
+  --exclude '/plugins/' \
   --exclude '.env' \
   --exclude '*.sqlite' \
   --exclude '*.db' \
