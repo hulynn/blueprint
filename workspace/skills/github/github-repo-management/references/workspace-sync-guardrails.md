@@ -80,8 +80,11 @@ or `*.db-shm` — `fnmatch.fnmatch('state.db-wal', '*.db')` returns `False` beca
 the suffix continues past `.db`. Always include `*.db-wal` and `*.db-shm` explicitly.
 
 **Sync script location:** `/sandbox/.hermes/scripts/sync-workspace.sh` (not
-`/sandbox/scripts/`). As of 2026-06-17 it includes `sessions/`, `logs/`, `lsp/`,
-`plugins/` in its exclude list.
+`/sandbox/scripts/`). The script is also mirrored into the destination at
+`/sandbox/repos/blueprint/workspace/scripts/sync-workspace.sh`. When the cron
+job can't find it at the expected path, check the mirrored copy in the blueprint
+repo. As of 2026-06-18 it does NOT include `sessions/`, `logs/`, `lsp/`,
+`plugins/` in its exclude list — rely on the Python EXCLUDE_DIRS superset above.
 
 **Path-component checking:** When using `should_exclude` on relative paths (not
 just basenames), split on `/` and check each component against DIR_EXCLUDES.
@@ -248,14 +251,22 @@ When the cron job writes ad-hoc Python sync code (because `rsync` is missing),
 it often uses a SMALLER exclude set than what's listed here. This causes secrets
 to leak into the destination (e.g. `sessions/` containing full API keys in JSONL).
 
+**Root cause (confirmed 2026-06-18):** The `sync-workspace.sh` script does NOT
+exclude `sessions/`, `logs/`, `lsp/`, or `plugins/`. Its exclude list only covers
+`repos/`, `projects/`, `tmp/`, runtime artifacts, and glob patterns. So faithful
+Python emulation of the shell script WILL sync these large/secret-containing dirs.
+
 **Prevention:** When writing inline Python for sync:
 1. Copy the FULL `EXCLUDE_DIRS` set from the code block above — don't reconstruct
-   from memory. The set has 15+ entries; ad-hoc recall typically produces 7-8.
+   from memory or from `sync-workspace.sh`. The Python set intentionally EXCEEDS
+   the shell script's excludes. The set has 15+ entries; the shell script only has 8.
 2. After sync, ALWAYS do a directory-level audit: `sessions/`, `logs/`, `lsp/`,
    `plugins/` should NEVER exist in the destination. If they do, remove them
    before staging.
-3. The `sync-workspace.sh` rsync excludes and the Python `EXCLUDE_DIRS` must
-   stay synchronized. When updating one, update the other.
+3. If the shell script is ever updated with new excludes, add them to the Python
+   `EXCLUDE_DIRS` too — but the Python set is the superset, not the other way.
+4. The secret scanner is the LAST LINE of defense — it should catch leaked keys,
+   but the exclude list is the first line. Don't rely solely on post-hoc redaction.
 
 **Recovery:** If a directory was accidentally synced:
 ```python
@@ -267,6 +278,13 @@ for d in NEVER_IN_DEST:
     if os.path.exists(path):
         shutil.rmtree(path)
 ```
+
+**Cost of not excluding:** `lsp/node_modules` alone adds ~2000 files per sync.
+`sessions/` adds ~100 large JSON files containing full conversation history.
+Without proper excludes, a single sync commit balloons to 2300+ files / 400K+
+insertions vs the expected ~50-200 files of actual workspace content. This
+doesn't break correctness (the secret scanner still catches leaks), but it
+wastes git storage and makes commit diffs unreadable.
 
 ## Workflow
 
