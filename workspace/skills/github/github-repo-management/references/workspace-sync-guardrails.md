@@ -21,7 +21,8 @@ EXCLUDE_GLOBS = ['*.env', '*.sqlite', '*.db', '*.db-wal', '*.db-shm',
                  '*.bak', '*.bak.*', '*.pyc']
 EXCLUDE_EXACT = {'.tick.lock', 'gateway.pid', 'gateway.lock', 'auth.lock',
                  'gateway_state.json', '.update_check', '.config-hash',
-                 '.skills_prompt_snapshot.json'}
+                 '.skills_prompt_snapshot.json', '.tirith-install-failed',
+                 'config.yaml'}
 
 def should_exclude(name, is_dir=False):
     if name in EXCLUDE_EXACT:
@@ -206,7 +207,7 @@ These appear in Hermes workspaces and should be excluded from public sync:
 | `__pycache__/`, `*.pyc` | Python bytecode |
 | `.skills_prompt_snapshot.json` | Internal cache |
 | `.tirith-install-failed` | Runtime flag |
-| `config.yaml` | **Must be redacted** — often contains API keys |
+| `config.yaml` | **Excluded entirely** — always contains API keys; redaction is fragile |
 | `image_cache/`, `audio_cache/` | Binary caches (large, no value) |
 | `logs/` | Curator reports, debug logs (internal operational data) |
 | `sessions/` | Conversation history JSONL/JSON (large, contains secrets) |
@@ -269,10 +270,18 @@ When the cron job writes ad-hoc Python sync code (because `rsync` is missing),
 it often uses a SMALLER exclude set than what's listed here. This causes secrets
 to leak into the destination (e.g. `sessions/` containing full API keys in JSONL).
 
-**Root cause (confirmed 2026-06-18):** The `sync-workspace.sh` script does NOT
-exclude `sessions/`, `logs/`, `lsp/`, or `plugins/`. Its exclude list only covers
-`repos/`, `projects/`, `tmp/`, runtime artifacts, and glob patterns. So faithful
-Python emulation of the shell script WILL sync these large/secret-containing dirs.
+**Root cause (confirmed 2026-06-18, reconfirmed 2026-06-22):** The
+`sync-workspace.sh` script does NOT exclude `sessions/`, `logs/`, `lsp/`, or
+`plugins/`. Its exclude list only covers `repos/`, `projects/`, `tmp/`, runtime
+artifacts, and glob patterns. So faithful Python emulation of the shell script
+WILL sync these large/secret-containing dirs.
+
+**Recurrent pattern (2026-06-22):** Even knowing about this reference, cron jobs
+write *flat* `cp -a` + `find -name '*.db' -delete` code that only implements 8-10
+exclusions vs the 15+ in `EXCLUDE_DIRS`. The flat approach also skips the
+`--delete` semantics (stale files accumulate in dest). Always use the `sync_dirs()`
+function above — copy-paste the whole block into `execute_code`, don't reconstruct
+from memory.
 
 **Prevention:** When writing inline Python for sync:
 1. Copy the FULL `EXCLUDE_DIRS` set from the code block above — don't reconstruct
@@ -309,10 +318,11 @@ wastes git storage and makes commit diffs unreadable.
 1. Run sync (rsync or Python emulation with expanded exclude list)
 2. Remove runtime artifacts missed by excludes (post-sync cleanup pass)
 3. Remove empty directories left behind by the cleanup pass (`os.walk(topdown=False)`)
-4. **Redact secrets in the DESTINATION before staging** — the source
-   (`/sandbox/.hermes/config.yaml`) always contains real keys. Every sync
-   copies the real key into the destination. Redaction must happen after copy,
-   before `git add`. This is not a one-time fix; it recurs every run.
+4. **Redact secrets in the DESTINATION before staging** — if any file that
+   contains secrets was NOT excluded (e.g. a new config file), redaction must
+   happen after copy, before `git add`. `config.yaml` is now in `EXCLUDE_EXACT`
+   so it no longer needs per-run redaction — but scan for new files that may
+   have appeared since the exclude list was last updated.
 4. `git add -A` to stage all changes
 5. Scan staged diff (`git diff --cached`) for secret regex matches — abort if any
    `sk-[a-zA-Z0-9]{20,}` survives. Note: the truncated mention `sk-qXn...QsrA`
