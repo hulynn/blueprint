@@ -100,6 +100,8 @@ If `HERMES_SESSION_KEY` contains the same channel as the job's target (e.g. both
 ### Path B: Manual posting (different channel)
 If the session origin channel (from `HERMES_SESSION_KEY`) differs from the job's target channel, post manually. **`SLACK_BOT_TOKEN` IS available** in `/sandbox/.hermes/.env` and works for direct API calls.
 
+**⚠️ Caveat:** In some NemoClaw sandboxes, all outbound HTTPS is blocked — even `--noproxy '*'` fails with exit code 56 (no direct route) while the proxy returns 403 on CONNECT tunnels. If both fail, manual posting is impossible and cron auto-delivery is the only path. Reconfigure the job's `deliver` field to target the correct channel instead of attempting workarounds.
+
 ```bash
 # Read token from .env, post via curl bypassing proxy
 curl --noproxy '*' -s -X POST 'https://slack.com/api/chat.postMessage' \
