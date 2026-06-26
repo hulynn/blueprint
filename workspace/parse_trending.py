@@ -1,57 +1,56 @@
 import re
+import sys
 
-with open('/sandbox/.hermes/trending_raw.html', 'r') as f:
-    html = f.read()
-
-# Split by article tags (each repo is in an <article> tag)
-articles = re.split(r'<article', html)[1:]  # skip first empty split
-
-repos = []
-for article in articles[:10]:
-    # Extract repo name (owner/repo)
-    name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="(/[^"]+)"', article, re.DOTALL)
-    if name_match:
-        repo_path = name_match.group(1).strip('/')
-    else:
-        continue
+def parse_trending(filepath, language):
+    with open(filepath, 'r', encoding='utf-8') as f:
+        html = f.read()
     
-    # Extract description
-    desc_match = re.search(r'<p class="col-9[^"]*"[^>]*>(.*?)</p>', article, re.DOTALL)
-    if desc_match:
-        description = re.sub(r'<[^>]+>', '', desc_match.group(1)).strip()
-    else:
-        description = "No description"
+    repos = re.findall(r'<article class="Box-row">(.*?)</article>', html, re.DOTALL)
     
-    # Extract stars today
-    stars_today_match = re.search(r'(\d[\d,]*)\s*stars\s*today', article)
-    if stars_today_match:
-        stars_today = stars_today_match.group(1)
-    else:
-        stars_today = "N/A"
+    if not repos:
+        # Try alternate pattern
+        repos = re.findall(r'<article[^>]*>(.*?)</article>', html, re.DOTALL)
     
-    # Extract total stars
-    total_stars_match = re.findall(r'<a[^>]*class="[^"]*Link[^"]*"[^>]*href="[^"]*stargazers[^"]*"[^>]*>\s*([\d,]+)\s*</a>', article, re.DOTALL)
-    if not total_stars_match:
-        total_stars_match = re.findall(r'<svg[^>]*class="octicon octicon-star[^"]*"[^>]*/?>.*?</svg>\s*([\d,]+)', article, re.DOTALL)
-    total_stars = total_stars_match[0] if total_stars_match else "N/A"
+    print(f"\n{'='*50}")
+    print(f"  {language} TRENDING REPOSITORIES (Today)")
+    print(f"{'='*50}")
     
-    repos.append({
-        'name': repo_path,
-        'description': description,
-        'stars_today': stars_today,
-        'total_stars': total_stars
-    })
-
-print(f"{'='*80}")
-print(f"GitHub Trending Python Repositories (Daily)")
-print(f"{'='*80}")
-print()
-
-for i, repo in enumerate(repos, 1):
-    print(f"{i}. {repo['name']}")
-    print(f"   Description: {repo['description']}")
-    print(f"   ⭐ Stars today: {repo['stars_today']} | Total stars: {repo['total_stars']}")
+    if not repos:
+        print("  No repositories found - page structure may have changed")
+        return
+    
+    count = 0
+    for repo in repos[:5]:
+        # Extract repo name
+        name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="/([^"]+)"', repo, re.DOTALL)
+        if not name_match:
+            name_match = re.search(r'href="/([^"]+)"[^>]*>[^<]*</a>\s*</h2>', repo, re.DOTALL)
+        name = name_match.group(1).strip() if name_match else 'Unknown'
+        
+        # Extract description
+        desc_match = re.search(r'<p class="col-9[^"]*"[^>]*>(.*?)</p>', repo, re.DOTALL)
+        desc = desc_match.group(1).strip() if desc_match else 'No description'
+        desc = re.sub(r'<[^>]+>', '', desc).strip()
+        if not desc:
+            desc = 'No description'
+        
+        # Extract total stars
+        stars_match = re.search(r'/stargazers[^"]*"[^>]*>\s*([\d,]+)\s*</a>', repo, re.DOTALL)
+        if not stars_match:
+            stars_match = re.search(r'stargazers.*?>([\d,]+)</a>', repo, re.DOTALL)
+        stars = stars_match.group(1).strip() if stars_match else 'N/A'
+        
+        # Extract today's stars
+        today_match = re.search(r'([\d,]+)\s*stars today', repo, re.DOTALL)
+        today_stars = today_match.group(1).strip() if today_match else 'N/A'
+        
+        count += 1
+        print(f"\n  {count}. {name}")
+        print(f"     Description: {desc[:120]}")
+        print(f"     ⭐ Total Stars: {stars} | 📈 Today: {today_stars} stars")
+    
     print()
 
-print(f"{'='*80}")
-print(f"Total repos extracted: {len(repos)}")
+parse_trending('/sandbox/.hermes/trending_python.html', 'PYTHON')
+parse_trending('/sandbox/.hermes/trending_typescript.html', 'TYPESCRIPT')
+parse_trending('/sandbox/.hermes/trending_rust.html', 'RUST')
