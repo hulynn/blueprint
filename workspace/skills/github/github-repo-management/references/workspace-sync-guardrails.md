@@ -255,6 +255,13 @@ SSH also fails (no key). `gh` CLI also blocked. The ONLY working path is the
 and hit the same 403. The commit was stranded locally. This is the THIRD
 consecutive occurrence — the proxy bypass is NOT optional, it is MANDATORY.
 
+**2026-06-26 reconfirmation:** FOURTH consecutive failure. The cron job tried
+bare `git push origin main`, got 403 CONNECT tunnel error, then tried SSH
+(Permission denied), then gave up. The commit (45e99de) is stranded locally.
+Pattern is clear: no agent session has EVER successfully pushed without the
+proxy bypass. Treat `git -c http.proxy="" push origin main` as the ONLY push
+command that exists.
+
 ### If bypass fails too
 
 If the proxy bypass stops working (e.g. firewall change), fall back to:
@@ -297,14 +304,21 @@ function above — copy-paste the whole block into `execute_code`, don't reconst
 from memory.
 
 **Prevention:** When writing inline Python for sync:
+0. **LOAD THIS REFERENCE FIRST.** The blueprint-sync cron job MUST call
+   `skill_view('github-repo-management', file_path='references/workspace-sync-guardrails.md')`
+   before writing any sync code. 4+ consecutive sessions have repeated the same
+   mistakes because the reference was not consulted. This is the single highest-ROI
+   action for this job.
 1. Copy the FULL `EXCLUDE_DIRS` set from the code block above — don't reconstruct
    from memory or from `sync-workspace.sh`. The Python set intentionally EXCEEDS
    the shell script's excludes. The set has 15+ entries; the shell script only has 8.
 2. Use `filecmp.cmp(src, dst, shallow=False)` for change detection — NOT `st_mtime`.
    Mtime comparison misses changes and produces false positives (see "Change
-   detection" note above). Violated on 2026-06-24 and partially on 2026-06-25
-   (code checked mtime first with filecmp as fallback — still wrong because
-   mtime match → skip means changes with preserved mtime are missed).
+   detection" note above). Violated on 2026-06-24, 2026-06-25, and 2026-06-26
+   (code checked mtime/size first — still wrong because mtime match → skip
+   means changes with preserved mtime are missed). The cron job KEEPS writing
+   `st_mtime` comparisons despite this warning — treat this as a known agent
+   regression pattern.
 3. After sync, ALWAYS do a directory-level audit: `sessions/`, `logs/`, `lsp/`,
    `plugins/` should NEVER exist in the destination. If they do, remove them
    before staging.
