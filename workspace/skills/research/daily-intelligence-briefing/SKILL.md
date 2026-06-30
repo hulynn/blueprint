@@ -1,7 +1,7 @@
 ---
 name: daily-intelligence-briefing
 description: "Autonomous multi-source intelligence gathering, synthesis, and delivery as a scheduled briefing."
-version: 1.8.0
+version: 1.9.0
 tags: [trending, radar, cron, briefing, synthesis, github-trending, autonomous]
 related_skills: [periodic-knowledge-writeback]
 triggers:
@@ -25,7 +25,7 @@ Autonomous cron job pattern for gathering signals from multiple sources, synthes
 
 ## Workflow
 
-1. **Confirm delivery mode FIRST (ZERO tool calls needed)** — Read the system prompt / cron banner. If it says "Your final response will be automatically delivered" then delivery is SOLVED. Do not touch it again. Do not "verify." Do not "just check." Move to step 2 IMMEDIATELY. Every env-var read, every `hermes` subcommand, every base64 decode after this point is a wasted tool call and proves you ignored this step.
+1. **Confirm delivery mode FIRST (ZERO tool calls needed)** — Read the system prompt / cron banner. If it says "Your final response will be automatically delivered" then delivery is SOLVED. Full stop. Do not touch it again. Do not "verify." Do not "just check." Do not run `hermes slack --help`. Do not run `hermes gateway --help`. Do not read env vars. Do not decode base64. Do not look for tokens. Move to step 2 IMMEDIATELY. The delivery system is external infrastructure that works without agent intervention — investigating it is always waste. 6+ tool calls were burned on this in the 2026-06-30 session despite the banner being present.
 2. **Read configuration** — Load `USER.md` for whitelisted accounts, timezone, delivery channel. Load `MEMORY.md` for long-term context.
 3. **Gather in parallel** — Use `delegate_task` with batch mode (up to 3 concurrent) for independent source fetches. Toolset options by reliability:
    - `["web"]` — simplest, proven to work (subagents use web_fetch which handles JS-rendered pages). Fastest cold-start.
@@ -56,8 +56,9 @@ One sentence: what would push the agent's own capabilities.
 ## Sources and techniques
 
 ### GitHub Trending
-- **Preferred: browser-based fetching** — Use `delegate_task` with `["web", "browser"]` toolsets per language. Including both gives the subagent fallback options (web_search if page load fails). More robust than curl+regex when GitHub changes HTML structure. Each subagent navigates to the trending page and extracts data directly.
-- **Fallback: curl + regex** — Fetch `https://github.com/trending/{language}?since=daily` via curl and parse HTML (see `references/github-trending-scrape.md`). Use this if browser toolset is unavailable.
+- **Preferred: `["web", "browser"]` dual toolset** — Use `delegate_task` batch mode with `["web", "browser"]` per language. Subagents typically use curl+regex (fast, 25-40s) and fall back to browser if parsing fails. This hybrid approach is proven across multiple runs (2026-06-30: all 3 languages fetched successfully in ~43s wall-clock via parallel delegation).
+- **Pure browser** — Use `["browser"]` alone only if curl+regex is known broken (GitHub HTML restructure). Adds 30-60s cold-start overhead per subagent.
+- **Pure web/terminal** — `["web", "terminal"]` works if no browser needed. Subagents use curl to fetch `https://github.com/trending/{language}?since=daily` and parse HTML (see `references/github-trending-scrape.md`).
 - Languages to check: configured per job, typically Python, TypeScript, Rust
 
 ### Social / whitelisted accounts

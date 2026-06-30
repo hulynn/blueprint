@@ -3,26 +3,26 @@
     "archived_at": null,
     "created_at": "2026-06-05T00:49:56.636206+00:00",
     "created_by": "agent",
-    "last_patched_at": "2026-06-26T00:51:19.181743+00:00",
-    "last_used_at": "2026-06-26T00:50:44.825468+00:00",
-    "last_viewed_at": "2026-06-26T00:50:44.822424+00:00",
-    "patch_count": 44,
+    "last_patched_at": "2026-06-30T00:48:50.719397+00:00",
+    "last_used_at": "2026-06-30T00:48:19.495669+00:00",
+    "last_viewed_at": "2026-06-30T00:48:19.493151+00:00",
+    "patch_count": 47,
     "pinned": false,
     "state": "active",
-    "use_count": 24,
-    "view_count": 24
+    "use_count": 25,
+    "view_count": 25
   },
   "periodic-knowledge-writeback": {
     "archived_at": null,
     "created_at": "2026-06-15T03:37:16.368624+00:00",
     "created_by": "agent",
     "last_patched_at": "2026-06-15T15:40:46.086941+00:00",
-    "last_used_at": "2026-06-29T00:54:11.694389+00:00",
-    "last_viewed_at": "2026-06-29T00:54:11.691445+00:00",
+    "last_used_at": "2026-06-30T01:00:12.255549+00:00",
+    "last_viewed_at": "2026-06-30T01:00:12.252544+00:00",
     "patch_count": 3,
     "pinned": false,
     "state": "active",
-    "use_count": 88,
-    "view_count": 88
+    "use_count": 94,
+    "view_count": 94
   }
 }

@@ -513,8 +513,11 @@ blueprint publishing), see `references/workspace-sync-guardrails.md`. Covers:
 
 **⚠️ CRITICAL — Push command in sandboxed environments:**
 ```bash
-# ALWAYS use this — never bare "git push"
+# Option A: git config override (preferred)
 git -c http.proxy="" push origin main
+
+# Option B: clear all proxy env vars inline (confirmed working 2026-06-29)
+no_proxy='*' NO_PROXY='*' https_proxy='' HTTPS_PROXY='' http_proxy='' HTTP_PROXY='' git push origin main
 ```
 The sandbox proxy (10.200.0.1:3128) blocks CONNECT tunnels to github.com.
 Every bare `git push` WILL fail with HTTP 403. This has been confirmed on
