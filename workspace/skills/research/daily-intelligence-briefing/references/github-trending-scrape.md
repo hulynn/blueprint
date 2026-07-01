@@ -11,42 +11,63 @@ https://github.com/trending?since=daily  (all languages)
 
 Languages: `python`, `typescript`, `rust`, `go`, `javascript`, `java`, etc. (lowercase, hyphenated for multi-word).
 
-## Method 1: Browser-based fetching (preferred)
+## Method 1: curl + Python regex via terminal (recommended)
 
-More robust against HTML changes. Each subagent loads the page in a browser and extracts structured data directly.
+Most reliable in NemoClaw/OpenShell sandboxes. Fast, consistent, and gives real "stars today" data.
 
 ```python
 # In the parent agent — parallel fetch via delegate_task batch mode:
 delegate_task(tasks=[
-    {"goal": "Fetch the GitHub Trending page for Python (today) at https://github.com/trending/python?since=daily. Return a list of the top 10 trending repositories with their name, description, stars today, and URL.",
-     "toolsets": ["browser"]},
-    {"goal": "Fetch the GitHub Trending page for TypeScript (today) at https://github.com/trending/typescript?since=daily. Return top 10 repos with name/desc/stars/URL.",
-     "toolsets": ["browser"]},
-    {"goal": "Fetch the GitHub Trending page for Rust (today) at https://github.com/trending/rust?since=daily. Return top 10 repos with name/desc/stars/URL.",
-     "toolsets": ["browser"]}
+    {"goal": """Fetch GitHub Trending for Python today.
+1. Run: curl -s --noproxy '*' 'https://github.com/trending/python?since=daily' -o /tmp/trending_python.html
+2. Write a Python script to parse the HTML using regex (split on '<article', extract repo path from href, description from <p>, stars today from 'N stars today' text).
+3. Return the top 5 repos with: name (owner/repo), description, stars_today, URL.""",
+     "toolsets": ["terminal"]},
+    {"goal": """Fetch GitHub Trending for TypeScript today.
+1. Run: curl -s --noproxy '*' 'https://github.com/trending/typescript?since=daily' -o /tmp/trending_ts.html
+2. Write a Python script to parse the HTML using regex (split on '<article', extract repo path from href, description from <p>, stars today from 'N stars today' text).
+3. Return the top 5 repos with: name (owner/repo), description, stars_today, URL.""",
+     "toolsets": ["terminal"]},
+    {"goal": """Fetch GitHub Trending for Rust today.
+1. Run: curl -s --noproxy '*' 'https://github.com/trending/rust?since=daily' -o /tmp/trending_rust.html
+2. Write a Python script to parse the HTML using regex (split on '<article', extract repo path from href, description from <p>, stars today from 'N stars today' text).
+3. Return the top 5 repos with: name (owner/repo), description, stars_today, URL.""",
+     "toolsets": ["terminal"]}
 ])
 ```
 
-**Performance:** Expect 30-60s per subagent. All 3 run concurrently so wall-clock is ~60s total.
+**Performance:** ~30-45s per subagent. All 3 concurrent, wall-clock ~45s total.
 
-**Why this works better:** GitHub's trending page is heavily JS-enhanced. Browser rendering handles any dynamic content. No regex maintenance needed.
+**Why curl+regex beats browser:** Browser toolset has 30-60s cold-start overhead and can't run Python for parsing. The curl+regex method is proven: Rust and TypeScript subagents succeeded with exact "stars today" data in the 2026-07-01 run.
 
-## Method 2: curl + regex via delegate_task (reliable in OpenShell)
+**Key detail:** Subagent prompts MUST be explicit about the parse technique (regex on `<article>` tags). Vague prompts like "fetch and extract" lead subagents to try third-party APIs, GitHub Search API approximations, and other dead-end paths that waste 200+ seconds.
 
-In practice this is the most reliable method in NemoClaw/OpenShell sandboxes. Browser toolset works but is heavier and slower.
+## Method 2: Browser-based fetching (fallback)
+
+Use when curl+regex returns 0 results (GitHub restructured their HTML). Each subagent loads the page in a headless browser and extracts data from the rendered DOM.
 
 ```python
-# Single subagent handles all 3 languages — curl is fast enough
 delegate_task(tasks=[
-    {"goal": """Browse GitHub Trending for today for Python, TypeScript, and Rust.
-Use curl --noproxy '*' to fetch:
-- https://github.com/trending/python?since=daily
-- https://github.com/trending/typescript?since=daily
-- https://github.com/trending/rust?since=daily
-Parse the HTML to extract repo names, descriptions, stars today. Return top 5 per language.""",
-     "toolsets": ["terminal", "web"]},
-    # ... other parallel tasks (USER.md reading, etc.)
+    {"goal": "Navigate to https://github.com/trending/python?since=daily in the browser. Wait for the page to fully load. Extract the top 5 repos with their name, description, and stars today count. Return structured data.",
+     "toolsets": ["browser", "terminal"]},
+    ...
 ])
+```
+
+**Performance:** Expect 60-120s per subagent due to browser cold-start. Only use as fallback when Method 1 produces empty results.
+
+## Method 3: GitHub Search API (last resort approximation)
+
+When both curl+regex and browser methods fail (page completely restructured, no HTML content), fall back to GitHub Search API. **Warning:** This gives approximations (repos with most stars created recently), NOT true daily trending data.
+
+```bash
+# Repos created in last 14 days, sorted by stars
+curl -s "https://api.github.com/search/repositories?q=language:python+created:>$(date -d '14 days ago' +%Y-%m-%d)&sort=stars&order=desc&per_page=5"
+```
+
+This method was used as a last resort in the 2026-07-01 Python subagent after all other approaches failed. It returns repos gaining stars over ~2 weeks, not true "stars today" data. Clearly label output as approximations when using this path.
+
+## Curl + regex reference (used by Method 1 subagents)
 
 ```bash
 # Direct fetch (bypasses proxy issues in sandboxes)

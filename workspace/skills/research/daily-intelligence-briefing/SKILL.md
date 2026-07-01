@@ -1,7 +1,7 @@
 ---
 name: daily-intelligence-briefing
 description: "Autonomous multi-source intelligence gathering, synthesis, and delivery as a scheduled briefing."
-version: 1.9.0
+version: 1.10.0
 tags: [trending, radar, cron, briefing, synthesis, github-trending, autonomous]
 related_skills: [periodic-knowledge-writeback]
 triggers:
@@ -25,12 +25,12 @@ Autonomous cron job pattern for gathering signals from multiple sources, synthes
 
 ## Workflow
 
-1. **Confirm delivery mode FIRST (ZERO tool calls needed)** — Read the system prompt / cron banner. If it says "Your final response will be automatically delivered" then delivery is SOLVED. Full stop. Do not touch it again. Do not "verify." Do not "just check." Do not run `hermes slack --help`. Do not run `hermes gateway --help`. Do not read env vars. Do not decode base64. Do not look for tokens. Move to step 2 IMMEDIATELY. The delivery system is external infrastructure that works without agent intervention — investigating it is always waste. 6+ tool calls were burned on this in the 2026-06-30 session despite the banner being present.
+1. **Confirm delivery mode FIRST (ZERO tool calls needed)** — Read the system prompt / cron banner. If it says "Your final response will be automatically delivered" then delivery is SOLVED. Full stop. Do not touch it again. Do not "verify." Do not "just check." Do not run `hermes slack --help`. Do not run `hermes gateway --help`. Do not read env vars. Do not decode base64. Do not look for tokens. Do not read `channel_directory.json`. Do not call `nemoclaw_status`. Move to step 2 IMMEDIATELY. The delivery system is external infrastructure that works without agent intervention — investigating it is always waste. 6+ tool calls were burned on this in the 2026-06-30 session AND again 8+ in the 2026-07-01 session despite the banner being present both times. **Load this skill BEFORE doing any work.**
 2. **Read configuration** — Load `USER.md` for whitelisted accounts, timezone, delivery channel. Load `MEMORY.md` for long-term context.
-3. **Gather in parallel** — Use `delegate_task` with batch mode (up to 3 concurrent) for independent source fetches. Toolset options by reliability:
-   - `["web"]` — simplest, proven to work (subagents use web_fetch which handles JS-rendered pages). Fastest cold-start.
-   - `["web", "terminal"]` — adds curl + Python parsing as fallback. Good when pages are static HTML.
-   - `["web", "browser"]` — most resilient against dynamic content changes. Slowest (browser cold-start adds 30-60s).
+3. **Gather in parallel** — Use `delegate_task` with batch mode (up to 3 concurrent) for independent source fetches. **CRITICAL: Use `["web", "terminal"]` or `["browser", "terminal"]` — never `["browser"]` alone.** Subagents need `terminal` for Python regex parsing of downloaded HTML. Without it, they improvise poorly. Toolset options by reliability:
+   - `["web", "terminal"]` — **recommended default.** Subagents use curl to fetch HTML + Python regex to parse. Proven: Rust/TypeScript trending fetched successfully in ~35s (2026-07-01). Fastest and most consistent.
+   - `["browser", "terminal"]` — adds headless browser as fallback when curl+regex fails. Good resilience, heavier cold-start (30-60s).
+   - `["browser"]` alone — **avoid.** Subagents lack Python for regex parsing and produce inconsistent results. The 2026-07-01 Python subagent with browser-only fell back to GitHub Search API approximations (not true trending data).
 4. **Synthesize** — Combine results into the output format specified by the job prompt. Keep it scannable on mobile.
 5. **Persist** — Write to `memories/YYYY-MM-DD.md` under an appropriate heading. Create the `memories/` directory if missing.
 6. **Deliver — STOP HERE if auto-delivery banner was present (step 1).** You are done after step 5. Format the brief as your final response and end. Do NOT investigate delivery infrastructure, tokens, channel configs, or env vars. The cron scheduler handles it. The target channel (e.g. `C0B741YC2T0`) is configured in the job's `deliver` field — it is already solved. Only proceed below if the banner was genuinely absent:
@@ -56,9 +56,9 @@ One sentence: what would push the agent's own capabilities.
 ## Sources and techniques
 
 ### GitHub Trending
-- **Preferred: `["web", "browser"]` dual toolset** — Use `delegate_task` batch mode with `["web", "browser"]` per language. Subagents typically use curl+regex (fast, 25-40s) and fall back to browser if parsing fails. This hybrid approach is proven across multiple runs (2026-06-30: all 3 languages fetched successfully in ~43s wall-clock via parallel delegation).
-- **Pure browser** — Use `["browser"]` alone only if curl+regex is known broken (GitHub HTML restructure). Adds 30-60s cold-start overhead per subagent.
-- **Pure web/terminal** — `["web", "terminal"]` works if no browser needed. Subagents use curl to fetch `https://github.com/trending/{language}?since=daily` and parse HTML (see `references/github-trending-scrape.md`).
+- **Preferred: `["terminal"]` with explicit curl+regex prompt** — Use `delegate_task` batch mode with `["terminal"]` per language. Subagents use `curl --noproxy '*'` to download HTML, then write a Python script to parse `<article>` elements via regex. Proven: Rust/TypeScript subagents fetched exact "stars today" data in ~35s each (2026-07-01). Key: subagent prompts must be EXPLICIT about the parse technique — vague prompts cause 200+ second detours through dead-end APIs.
+- **Fallback: `["browser", "terminal"]`** — Only if curl+regex returns 0 results (GitHub restructured HTML). Browser renders the JS-heavy page, terminal provides Python for parsing. Adds 30-60s cold-start per subagent.
+- **Last resort: GitHub Search API** — Approximates trending with `created:>YYYY-MM-DD sort:stars`. NOT true daily trending. Label clearly as approximation.
 - Languages to check: configured per job, typically Python, TypeScript, Rust
 
 ### Social / whitelisted accounts
@@ -82,15 +82,17 @@ One sentence: what would push the agent's own capabilities.
    - Checking `HERMES_CRON_AUTO_DELIVER_*` env vars
    - Looking for `SLACK_BOT_TOKEN` or bot tokens anywhere
    - Reading `channel_directory.json` or `gateway_state.json`
+   - Calling `nemoclaw_status` "to understand the delivery environment"
+   - Running `env | grep SLACK` or any env-var exploration for delivery
    - Any `send_message` call
    
-   RECURRENT FAILURE: Even after reading this pitfall, agents still "explore delivery options" for 5-8 tool calls before realizing the banner already handled it. The impulse to verify delivery is wrong. The banner IS the verification. Produce the brief as your final response and STOP.
+   RECURRENT FAILURE (3 sessions and counting): Even after reading this pitfall, agents still "explore delivery options" for 5-8 tool calls before realizing the banner already handled it. This happened in 2026-06-30 (6+ calls) AND 2026-07-01 (8+ calls: nemoclaw_status, hermes send --help, hermes slack --help, channel_directory.json, env grep, base64 decode attempt, execute_code env exploration). The impulse to verify delivery is WRONG. The banner IS the verification. **RULE: If you have already read the banner, the NEXT tool call must be about content gathering (step 2/3), not delivery.** Produce the brief as your final response and STOP.
    
    - If there is NO banner AND `deliver` is `"local"` but the prompt asks for Slack delivery → post manually: read `SLACK_BOT_TOKEN` from `/sandbox/.hermes/.env` (NOT from `NEMOCLAW_SLACK_CONFIG_B64` which only has `allowedChannels`). Write a temp Python script (avoid `python3 -c` which triggers approval). Use `curl --noproxy '*'` to POST. Verify `"ok": true` in response.
    - **NemoClaw sandbox reality:** In OpenShell sandboxes, direct outbound HTTPS to slack.com often fails entirely — both via proxy (403 on CONNECT tunnel) AND without proxy (no direct route, exit code 56). The `--noproxy '*'` trick only works if a direct route exists. When both paths fail, cron auto-delivery is the ONLY viable delivery mechanism. Do not burn tool calls confirming this — if auto-delivery banner is present, trust it unconditionally.
 5. **Subagent HTML parsing** — GitHub trending HTML structure changes. If regex parsing fails, use the `["browser"]` toolset instead for more reliable extraction.
 7. **execute_code vs terminal env vars** — `execute_code` (Python sandbox) runs in a different execution context than `terminal`. Environment variables like `NEMOCLAW_SLACK_CONFIG_B64` may be present in `terminal` but absent in `execute_code`. If you must read env vars for any reason, use `terminal` with a script file (not `-c` flag). But per pitfall #4, you almost never need to read env vars at all.
-6. **Browser subagent parallelism** — When using browser-toolset subagents, all 3 language fetches can run in parallel via batch `delegate_task`. Expect variable timing: first subagent may take 120-200s (cold start / heavier page), subsequent ones 25-40s. Total wall-clock is dominated by the slowest subagent.
+6. **Subagent parallelism and cold-start** — All 3 language fetches run in parallel via batch `delegate_task`. With `["terminal"]` toolset, expect ~30-45s per subagent. With `["browser", "terminal"]`, first subagent may take 60-120s (cold start), subsequent ones 30-50s. Total wall-clock is dominated by the slowest subagent.
 8. **`python3 -c` requires approval in NemoClaw** — Script execution via `-e`/`-c` flag triggers an approval gate in NemoClaw-managed terminals. Since cron jobs have no user present, this ALWAYS blocks. Write scripts to a file first, then run `python3 /path/to/script.py`. This applies to ALL inline Python, not just Slack scripts.
 
 ## Linked files

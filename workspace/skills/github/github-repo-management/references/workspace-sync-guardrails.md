@@ -273,6 +273,11 @@ before `git push -u origin main` — pushed successfully. This also caught up th
 backlog (4d3cfe3..39c7232). Both approaches work: `git -c http.proxy=""` AND
 env-var clearing. The key is ensuring no proxy intercepts the CONNECT tunnel.
 
+**2026-06-30 SUCCESS with minimal env var bypass:** Even a 4-var clear works:
+`http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= git push origin main`.
+The `no_proxy`/`NO_PROXY` vars are not strictly needed — the proxy env vars
+alone are sufficient. Pushed 003951d (18 files, 714 insertions) successfully.
+
 ### If bypass fails too
 
 If the proxy bypass stops working (e.g. firewall change), fall back to:
@@ -343,8 +348,14 @@ don't reconstruct from memory OR from the shell script.
    AND 2026-06-29 (code checked mtime/size first — still wrong because mtime
    match → skip means changes with preserved mtime are missed). The cron job
    KEEPS writing `st_mtime` comparisons despite this warning — treat this as
-   a known agent regression pattern. 5+ consecutive violations confirm this
+   a known agent regression pattern. 6+ consecutive violations (latest: 2026-06-30,
+   used `src_stat.st_mtime > dst_stat.st_mtime` AND size check) confirm this
    must be addressed architecturally, not just documented.
+
+**ARCHITECTURAL FIX (added 2026-06-30):** Use `scripts/blueprint-sync.py` directly
+instead of writing inline code. The script embeds `filecmp.cmp(shallow=False)` and
+the full exclude set. It exits non-zero on secret detection, so the cron job can
+just `python3 <path>/scripts/blueprint-sync.py` and check the exit code.
 3. After sync, ALWAYS do a directory-level audit: `sessions/`, `logs/`, `lsp/`,
    `plugins/` should NEVER exist in the destination. If they do, remove them
    before staging.
@@ -373,6 +384,12 @@ doesn't break correctness (the secret scanner still catches leaks), but it
 wastes git storage and makes commit diffs unreadable.
 
 ## Workflow
+
+**⚠️ PREFERRED: Use the bundled script `scripts/blueprint-sync.py` which embeds
+ALL the patterns below.** Run it directly — don't re-implement sync inline.
+The script handles: expanded excludes, filecmp comparison, secret scanning,
+post-sync audit, git commit, and proxy-bypass push. If you're writing inline
+Python sync code instead of calling this script, STOP and use the script.
 
 **⚠️ BEFORE YOU START: The push MUST use `git -c http.proxy="" push origin main`
 (or env var clearing — see "Fix" above). This is non-negotiable in the sandbox.

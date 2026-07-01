@@ -503,8 +503,18 @@ for g in json.load(sys.stdin):
 
 ## 11. Workspace → Public Repo Sync (Automated Mirroring)
 
-For automated sync of workspace directories to public repos (e.g. cron-based
-blueprint publishing), see `references/workspace-sync-guardrails.md`. Covers:
+**Preferred: use `scripts/blueprint-sync.py`** — a self-contained Python script
+that embeds ALL guardrails (expanded exclude list, filecmp-based comparison,
+secret scanning, proxy bypass, post-sync audit). Run it directly from a cron job
+instead of writing ad-hoc sync code:
+```bash
+python3 /path/to/skills/github/github-repo-management/scripts/blueprint-sync.py
+# Or: python3 ~/.hermes/skills/github/github-repo-management/scripts/blueprint-sync.py
+```
+This eliminates the #1 recurring failure mode: agents re-implementing sync from
+memory/shell-script and missing excludes or using mtime comparisons.
+
+For detailed guardrails and pitfalls, see `references/workspace-sync-guardrails.md`. Covers:
 - Python rsync emulation (when `rsync` isn't installed)
 - Pre-commit secret scanning patterns
 - Config file redaction
