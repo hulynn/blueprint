@@ -1,9 +1,9 @@
 {
-  "last_report_path": "/sandbox/.hermes/logs/curator/20260624-124535",
-  "last_run_at": "2026-06-24T12:45:35.076343+00:00",
-  "last_run_duration_seconds": 26.474155,
-  "last_run_summary": "auto: no changes; llm: ## Analysis\n\nI have exactly **2 agent-created skills** to evaluate:\n\n1. **daily-intelligence-briefing** — Autonomous multi-source intelligence gathering and delivery as a scheduled briefing. Highly active (activity=74, use=19, patches=36). …",
+  "last_report_path": "/sandbox/.hermes/logs/curator/20260701-125643",
+  "last_run_at": "2026-07-01T12:56:43.483886+00:00",
+  "last_run_duration_seconds": 32.446019,
+  "last_run_summary": "auto: no changes; llm: ## Analysis\n\nAfter examining both skills thoroughly:\n\n### Cluster: `research/` domain — intelligence/knowledge cron jobs\n\nBoth skills share:\n- Domain: scheduled cron jobs that gather, process, and output structured knowledge\n- Tag overlap: …",
   "last_run_summary_shown_at": null,
   "paused": false,
-  "run_count": 3
+  "run_count": 4
 }

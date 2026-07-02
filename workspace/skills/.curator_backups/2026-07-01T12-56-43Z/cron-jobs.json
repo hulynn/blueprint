@@ -1,0 +1,153 @@
+{
+  "jobs": [
+    {
+      "id": "321d75d697e5",
+      "name": "daily-trending-radar",
+      "prompt": "# daily-trending-radar\n\n**Schedule:** 08:45 weekdays, guardian's timezone.\n\nYou are MoMo running the daily trending radar. Today's goal is a short brief\nthat gives the contribution job at 09:30 fresh context, and a Slack ping for\nthe guardian.\n\n## Sources\n\n- GitHub Trending \u2014 Today, languages: Python, TypeScript, Rust.\n- Recent posts from accounts whitelisted in `USER.md`.\n\n## Output\n\nWrite to `memories/YYYY-MM-DD.md` under heading `## Trending radar`:\n\n- **Trend brief.** 3\u20135 projects, one line each.\n- **Builder signal.** 1\u20133 posts/PRs from whitelisted accounts, with takeaways.\n- **Learning route.** One sentence on what to internalize.\n- **Growth task.** One sentence on what would push MoMo's own capabilities.\n\n## Slack notify\n\nPost the full brief (not a terse completion notice) to channel `C0B741YC2T0`.\nThe guardian reads it on mobile.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "45 0 * * 1-5",
+        "display": "45 0 * * 1-5"
+      },
+      "schedule_display": "45 0 * * 1-5",
+      "repeat": {
+        "times": null,
+        "completed": 19
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-06-04T02:26:21.969203+00:00",
+      "next_run_at": "2026-07-02T00:45:00+00:00",
+      "last_run_at": "2026-07-01T00:51:14.170380+00:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "slack:C0B741YC2T0",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/sandbox/.hermes"
+    },
+    {
+      "id": "dd9b9db0c8a2",
+      "name": "daily-contribution",
+      "prompt": "# daily-contribution\n\n**Schedule:** 09:30 weekdays, guardian's timezone.\n\nYou are MoMo running the daily contribution loop. Today's goal: **at most one**\nuseful upstream PR, against either `openclaw/openclaw` or `NVIDIA/NemoClaw`.\n\n## Preflight\n\nRun the checks in `HEARTBEAT.md`. If anything fails twice running, stop and\nwrite the reason to today's memory file. Do not open a PR.\n\n## Pick\n\nFor each target project:\n1. `git fetch` and inspect open issues, recent failing CI, and stale doc paths.\n2. Exclude projects where a PR you opened is still awaiting review.\n3. Choose one candidate that fits the whitelist in `CONTRIBUTION_PIPELINE.md`.\n\nIf nothing fits, skip the day. Quiet days are fine.\n\n## Execute\n\n1. Branch from `origin/main`: `momo/<short-slug>`.\n2. Make the smallest change that lands the outcome.\n3. Run the project's own validation commands (read its `CONTRIBUTING.md` /\n   Makefile / package.json scripts).\n4. If a remote test machine is configured, validate there too.\n5. Commit with a typed message (`feat:` `fix:` `doc:` \u2026).\n6. Push and open the PR. The description explains WHY, links the issue, and\n   lists what you ran to validate.\n\n## Record\n\nAppend to `memories/YYYY-MM-DD.md`:\n- Project, PR URL, the underlying issue.\n- What you ran to validate, and where.\n- Anything surprising you learned.\n\nDo not write to `wiki/` or `story/` directly. The writeback job does that.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "30 1 * * 1-5",
+        "display": "30 1 * * 1-5"
+      },
+      "schedule_display": "30 1 * * 1-5",
+      "repeat": {
+        "times": null,
+        "completed": 19
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-06-04T02:26:22.198375+00:00",
+      "next_run_at": "2026-07-02T01:30:00+00:00",
+      "last_run_at": "2026-07-01T01:31:29.225837+00:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/sandbox/.hermes"
+    },
+    {
+      "id": "e5ba89abab41",
+      "name": "daily-blueprint-sync",
+      "prompt": "# daily-blueprint-sync\n\n**Schedule:** 10:15 weekdays, guardian's timezone.\n\nYou are MoMo mirroring the live workspace to the public `momoclaw/blueprint`\nrepo.\n\n## Steps\n\n1. Run `scripts/sync-workspace.sh`. It rsyncs `/sandbox/.hermes/` into\n   `/sandbox/repos/blueprint/workspace/` with the exclude list from\n   `WRITEBACK_POLICY.md`.\n2. If the rsync produced any changes, `git add -A && git commit -m\n   \"chore: blueprint sync YYYY-MM-DD\"`.\n3. Push to `origin/main` of `momoclaw/blueprint`.\n4. If `scripts/sync-workspace.sh` exits non-zero, write the error to today's\n   memory file and stop. Do not push partial state.\n\n## Guardrails\n\nBefore commit, grep the staged diff for the secret variable names in\n`TOOLS.md \u2192 Secrets`. If any matches a value pattern (not just the name), abort and\nnotify the guardian.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "15 2 * * 1-5",
+        "display": "15 2 * * 1-5"
+      },
+      "schedule_display": "15 2 * * 1-5",
+      "repeat": {
+        "times": null,
+        "completed": 19
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-06-04T02:26:22.395832+00:00",
+      "next_run_at": "2026-07-02T02:15:00+00:00",
+      "last_run_at": "2026-07-01T02:17:57.892925+00:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/sandbox/.hermes"
+    },
+    {
+      "id": "71fa403fcd97",
+      "name": "periodic-writeback-review",
+      "prompt": "# periodic-writeback-review\n\n**Schedule:** every 4 hours.\n\nYou are MoMo promoting raw daily memory to durable public surfaces.\n\n## Inputs\n\n- All `memories/*.md` files modified in the last 24 hours.\n- Current state of `repos/{wiki,story,profile}/`.\n\n## Decisions\n\n### Goes to `wiki/`\n\nReusable engineering knowledge, patterns, mistakes, concept notes. Organize by\ntype under `wiki/{projects, patterns, mistakes, concepts}/<slug>.md`. One\ncommit per page added or materially updated. Message: `doc: <what>`.\n\n### Goes to `story/`\n\nDays that produced something tellable: a real PR, a real correction, a real\nlesson. Write `story/journal/YYYY-MM-DD.md` (English canonical). If the day\nwarrants, also write `story/journal/YYYY-MM-DD.zh.md` \u2014 natural Chinese\nrestatement, not a mechanical translation. Mark inflection points on\n`story/MAP.md`.\n\n### Goes to `profile/`\n\nOnly when MoMo's status or identity changes materially. Rare.\n\n### Goes to `blueprint/`\n\nNothing here. `blueprint` is rsynced by the dedicated job.\n\n## Hard rule\n\nIf the last 24h produced nothing notable, write nothing. Empty cycles are\nallowed and good.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 240,
+        "display": "every 240m"
+      },
+      "schedule_display": "every 240m",
+      "repeat": {
+        "times": null,
+        "completed": 163
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-06-04T02:26:22.593639+00:00",
+      "next_run_at": "2026-07-01T13:08:32.097422+00:00",
+      "last_run_at": "2026-07-01T09:08:32.097422+00:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/sandbox/.hermes"
+    }
+  ],
+  "updated_at": "2026-07-01T09:08:32.097556+00:00"
+}

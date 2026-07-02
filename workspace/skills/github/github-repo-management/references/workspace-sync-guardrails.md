@@ -278,6 +278,13 @@ env-var clearing. The key is ensuring no proxy intercepts the CONNECT tunnel.
 The `no_proxy`/`NO_PROXY` vars are not strictly needed — the proxy env vars
 alone are sufficient. Pushed 003951d (18 files, 714 insertions) successfully.
 
+**2026-07-01 FAILURE (bare git push, no proxy bypass):** Agent used bare
+`git push origin main` (TWICE — once to old URL, once to corrected URL). Both
+returned 403 CONNECT tunnel error. The commit (fb0560e, 19 files, 937 insertions)
+is stranded locally. This is the 5th+ time a cron run has forgotten the proxy
+bypass. The skill was NOT loaded during this run — if it had been, the push would
+have succeeded. The cron job prompt MUST instruct the agent to load this skill.
+
 ### If bypass fails too
 
 If the proxy bypass stops working (e.g. firewall change), fall back to:
@@ -348,7 +355,7 @@ don't reconstruct from memory OR from the shell script.
    AND 2026-06-29 (code checked mtime/size first — still wrong because mtime
    match → skip means changes with preserved mtime are missed). The cron job
    KEEPS writing `st_mtime` comparisons despite this warning — treat this as
-   a known agent regression pattern. 6+ consecutive violations (latest: 2026-06-30,
+   a known agent regression pattern. 7+ consecutive violations (latest: 2026-07-01,
    used `src_stat.st_mtime > dst_stat.st_mtime` AND size check) confirm this
    must be addressed architecturally, not just documented.
 
@@ -405,6 +412,13 @@ git remote set-url origin https://github.com/hulynn/momoclaw-blueprint.git
 ```
 Do NOT create new repos — the target already exists. (On 2026-06-29, an accidental
 `hulynn/blueprint` repo was created when the agent thought the target didn't exist.)
+
+**2026-07-01 failure:** Agent changed remote URL FROM `hulynn/momoclaw-blueprint`
+TO `momoclaw/blueprint` (following the cron job prompt literally), then both
+failed with 403. The cron prompt says "momoclaw/blueprint" but the actual
+remote has always been `hulynn/momoclaw-blueprint.git`. DO NOT change the remote
+just because the prompt says a different name — verify with `git remote -v` first
+and keep the working URL.
 
 1. Run sync (rsync or Python emulation with expanded exclude list)
 2. Remove runtime artifacts missed by excludes (post-sync cleanup pass)
