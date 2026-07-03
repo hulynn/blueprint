@@ -521,6 +521,16 @@ This script eliminates the #1 recurring failure mode: agents re-implementing syn
 from memory/shell-script and missing excludes, using mtime comparisons, and
 forgetting the proxy bypass for push.
 
+**⚠️ CRON JOB NOTE:** The `daily-blueprint-sync` cron job prompt says "run
+`scripts/sync-workspace.sh`" — that shell script WILL fail (rsync missing).
+The correct action when running this cron job is:
+1. Skip `sync-workspace.sh` entirely (or let it fail, ignore the error).
+2. Run `python3 ~/.hermes/skills/github/github-repo-management/scripts/blueprint-sync.py`
+3. The Python script handles sync, audit, secret scan, commit, AND push (with proxy bypass).
+4. Do NOT attempt manual git push — the script does it with env var clearing.
+
+Load this skill (`github-repo-management`) at the start of any blueprint sync run.
+
 For detailed guardrails and pitfalls, see `references/workspace-sync-guardrails.md`. Covers:
 - Python rsync emulation (when `rsync` isn't installed)
 - Pre-commit secret scanning patterns

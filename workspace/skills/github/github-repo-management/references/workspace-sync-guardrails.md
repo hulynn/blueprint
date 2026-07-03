@@ -285,6 +285,17 @@ is stranded locally. This is the 5th+ time a cron run has forgotten the proxy
 bypass. The skill was NOT loaded during this run — if it had been, the push would
 have succeeded. The cron job prompt MUST instruct the agent to load this skill.
 
+**2026-07-02 FAILURE (bare git push, no proxy bypass, no skill loaded):** Agent
+wrote ad-hoc Python sync (with mtime comparison — AGAIN), committed successfully
+(662276a, 21 files, 880 insertions), then used bare `git push origin main`.
+Got HTTP 403 CONNECT tunnel error. Also: agent did NOT verify `gh auth status`
+means no auth — the PAT is in `~/.git-credentials`, only the proxy is the issue.
+The skill was NOT loaded, the bundled `scripts/blueprint-sync.py` was NOT used.
+This is the 6th+ consecutive failure from the same root cause. The cron job
+prompt does not reference this skill — it needs `skills: [github-repo-management]`
+added to its definition. Remote URL was `momoclaw/blueprint.git` — may need
+correction to `hulynn/momoclaw-blueprint.git` per earlier entries.
+
 ### If bypass fails too
 
 If the proxy bypass stops working (e.g. firewall change), fall back to:
@@ -355,9 +366,9 @@ don't reconstruct from memory OR from the shell script.
    AND 2026-06-29 (code checked mtime/size first — still wrong because mtime
    match → skip means changes with preserved mtime are missed). The cron job
    KEEPS writing `st_mtime` comparisons despite this warning — treat this as
-   a known agent regression pattern. 7+ consecutive violations (latest: 2026-07-01,
-   used `src_stat.st_mtime > dst_stat.st_mtime` AND size check) confirm this
-   must be addressed architecturally, not just documented.
+   must be addressed architecturally, not just documented. 8+ consecutive
+   violations (latest: 2026-07-02, used `src_stat.st_mtime > dst_stat.st_mtime`
+   AND size check) confirm this must be addressed architecturally, not just documented.
 
 **ARCHITECTURAL FIX (added 2026-06-30):** Use `scripts/blueprint-sync.py` directly
 instead of writing inline code. The script embeds `filecmp.cmp(shallow=False)` and
