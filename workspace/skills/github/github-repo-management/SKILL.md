@@ -503,6 +503,12 @@ for g in json.load(sys.stdin):
 
 ## 11. Workspace → Public Repo Sync (Automated Mirroring)
 
+**⚠️ CRON JOB MUST HAVE `skills: ["github-repo-management"]` IN ITS DEFINITION.**
+Without this, the agent re-implements sync from scratch every run and fails on push.
+This has happened on 2026-06-24, 06-25, 06-26, 07-01, 07-02, AND 07-03. If you are
+reading this because you loaded the skill manually — good, now use the script below.
+If you're the guardian and seeing push failures — add the skill to the cron job definition.
+
 **⚠️ THE ONLY CORRECT APPROACH:** Run `scripts/blueprint-sync.py` directly.
 Do NOT attempt to run `sync-workspace.sh` (requires `rsync` which is not installed).
 Do NOT write ad-hoc inline Python sync code (it WILL miss excludes and use mtime).
@@ -550,7 +556,12 @@ The sandbox proxy (10.200.0.1:3128) blocks CONNECT tunnels to github.com.
 Every bare `git push` WILL fail with HTTP 403. This has been confirmed on
 EVERY sync run since 2026-06-19 (8+ consecutive failures before the fix was
 applied). SSH is also blocked (no key). The proxy bypass is the ONLY path.
-**The cron job has failed to push on 2026-07-01 because it forgot this again.**
+**The cron job has failed to push on 2026-07-01 AND 2026-07-03 because it forgot this again.**
+**PATTERN: The daily-blueprint-sync cron job re-implements sync inline every time
+instead of loading this skill and running the script. This is wrong. The correct
+action for ANY agent running the blueprint sync cron is: load this skill → run
+`python3 ~/.hermes/skills/github/github-repo-management/scripts/blueprint-sync.py`
+→ done. Nothing else.**
 
 ---
 

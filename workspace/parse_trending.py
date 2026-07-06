@@ -1,56 +1,82 @@
 import re
-import sys
+from html import unescape
 
 def parse_trending(filepath, language):
     with open(filepath, 'r', encoding='utf-8') as f:
         html = f.read()
     
-    repos = re.findall(r'<article class="Box-row">(.*?)</article>', html, re.DOTALL)
+    # Find all repo articles
+    articles = re.findall(r'<article class="Box-row">(.*?)</article>', html, re.DOTALL)
     
-    if not repos:
-        # Try alternate pattern
-        repos = re.findall(r'<article[^>]*>(.*?)</article>', html, re.DOTALL)
+    if not articles:
+        articles = re.findall(r'<article[^>]*>(.*?)</article>', html, re.DOTALL)
     
-    print(f"\n{'='*50}")
-    print(f"  {language} TRENDING REPOSITORIES (Today)")
-    print(f"{'='*50}")
-    
-    if not repos:
-        print("  No repositories found - page structure may have changed")
-        return
-    
-    count = 0
-    for repo in repos[:5]:
-        # Extract repo name
-        name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="/([^"]+)"', repo, re.DOTALL)
+    results = []
+    for article in articles[:3]:
+        # Extract repo name (owner/repo)
+        name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="(/[^"]+)"[^>]*>', article, re.DOTALL)
         if not name_match:
-            name_match = re.search(r'href="/([^"]+)"[^>]*>[^<]*</a>\s*</h2>', repo, re.DOTALL)
-        name = name_match.group(1).strip() if name_match else 'Unknown'
+            name_match = re.search(r'href="(/[^"]+)"', article)
+        
+        if name_match:
+            repo_path = name_match.group(1).strip()
+            repo_name = repo_path.lstrip('/')
+            url = f"https://github.com{repo_path}"
+        else:
+            continue
         
         # Extract description
-        desc_match = re.search(r'<p class="col-9[^"]*"[^>]*>(.*?)</p>', repo, re.DOTALL)
-        desc = desc_match.group(1).strip() if desc_match else 'No description'
-        desc = re.sub(r'<[^>]+>', '', desc).strip()
-        if not desc:
-            desc = 'No description'
+        desc_match = re.search(r'<p[^>]*>(.*?)</p>', article, re.DOTALL)
+        description = ""
+        if desc_match:
+            description = re.sub(r'<[^>]+>', '', desc_match.group(1)).strip()
+            description = unescape(description)
         
-        # Extract total stars
-        stars_match = re.search(r'/stargazers[^"]*"[^>]*>\s*([\d,]+)\s*</a>', repo, re.DOTALL)
+        # Extract stars - look for stargazers link
+        stars_match = re.search(r'href="/[^"]+/stargazers"[^>]*>\s*([\d,]+)\s*</a>', article, re.DOTALL)
         if not stars_match:
-            stars_match = re.search(r'stargazers.*?>([\d,]+)</a>', repo, re.DOTALL)
-        stars = stars_match.group(1).strip() if stars_match else 'N/A'
+            stars_match = re.search(r'stargazers.*?>([\d,]+)</a>', article, re.DOTALL)
+        if not stars_match:
+            stars_match = re.search(r'octicon-star.*?</svg>\s*([\d,]+)', article, re.DOTALL)
+        stars = stars_match.group(1).strip() if stars_match else "N/A"
         
-        # Extract today's stars
-        today_match = re.search(r'([\d,]+)\s*stars today', repo, re.DOTALL)
-        today_stars = today_match.group(1).strip() if today_match else 'N/A'
+        # Extract forks
+        forks_match = re.search(r'href="/[^"]+/forks"[^>]*>\s*([\d,]+)\s*</a>', article, re.DOTALL)
+        if not forks_match:
+            forks_match = re.search(r'network.*?>([\d,]+)</a>', article, re.DOTALL)
+        if not forks_match:
+            forks_match = re.search(r'octicon-repo-forked.*?</svg>\s*([\d,]+)', article, re.DOTALL)
+        forks = forks_match.group(1).strip() if forks_match else "N/A"
         
-        count += 1
-        print(f"\n  {count}. {name}")
-        print(f"     Description: {desc[:120]}")
-        print(f"     ⭐ Total Stars: {stars} | 📈 Today: {today_stars} stars")
+        # Extract stars today
+        today_match = re.search(r'([\d,]+)\s*stars\s*today', article, re.DOTALL)
+        stars_today = today_match.group(1).strip() if today_match else None
+        
+        results.append({
+            'name': repo_name,
+            'url': url,
+            'description': description,
+            'stars': stars,
+            'forks': forks,
+            'stars_today': stars_today
+        })
     
-    print()
+    return results
 
-parse_trending('/sandbox/.hermes/trending_python.html', 'PYTHON')
-parse_trending('/sandbox/.hermes/trending_typescript.html', 'TYPESCRIPT')
-parse_trending('/sandbox/.hermes/trending_rust.html', 'RUST')
+for lang, filepath in [('Python', '/sandbox/.hermes/trending_python.html'), 
+                        ('TypeScript', '/sandbox/.hermes/trending_typescript.html'),
+                        ('Rust', '/sandbox/.hermes/trending_rust.html')]:
+    print(f"\n{'='*60}")
+    print(f"  TRENDING {lang.upper()} REPOSITORIES (Today)")
+    print(f"{'='*60}")
+    repos = parse_trending(filepath, lang)
+    if not repos:
+        print("  No repositories found (page may have changed format)")
+    for i, repo in enumerate(repos, 1):
+        print(f"\n  {i}. {repo['name']}")
+        print(f"     URL: {repo['url']}")
+        print(f"     Description: {repo['description'] or 'No description'}")
+        stars_info = f"     Stars: {repo['stars']} | Forks: {repo['forks']}"
+        if repo['stars_today']:
+            stars_info += f" | {repo['stars_today']} stars today"
+        print(stars_info)

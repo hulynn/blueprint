@@ -1,0 +1,75 @@
+{
+  "account": "@NousResearch",
+  "profile": {
+    "name": "Nous Research",
+    "bio": "A bunch of nerds making progress toward open source AI",
+    "followers": 229766,
+    "following": 27,
+    "tweets_count": 3405,
+    "verified": true,
+    "location": "USA",
+    "website": "hermes-agent.nousresearch.com"
+  },
+  "query_time": "2026-07-06T00:46:00Z",
+  "window": "48h",
+  "summary": {
+    "total_posts_in_window": 4,
+    "original_tweets": 0,
+    "retweets": 4
+  },
+  "pinned_tweet": {
+    "id": "2066921443548348436",
+    "date": "Tue Jun 16 16:30:48 +0000 2026",
+    "text": "The Hermes Agent Accelerated Business Hackathon presented by @NVIDIAAI × @stripe × @NousResearch starts now, for builders making agents that can earn, spend, and run real operations at any scale. Our NVIDIA integrations let your team run agents safely through NemoClaw, quickly",
+    "likes": 2206,
+    "retweets": 244,
+    "replies": 185,
+    "views": 1795061
+  },
+  "recent_activity": [
+    {
+      "type": "retweet",
+      "retweeted_at": "Sun Jul 05 20:12:49 +0000 2026",
+      "original_author": "@tonysimons_",
+      "original_id": "2073637618907058646",
+      "text": "I made a Hermes Agent slash command cheat sheet a while back. @NousResearch has shipped a ton of new stuff since then, so I tonight, I rebuilt it from scratch. Every official slash command as of 7.4.2026. Bookmark it. Study it. Become a HERMES LEGEND. 🤘",
+      "likes": 867,
+      "retweets": 127,
+      "replies": 55,
+      "views": 48331
+    },
+    {
+      "type": "retweet",
+      "retweeted_at": "Sat Jul 04 22:40:04 +0000 2026",
+      "original_author": "@Teknium",
+      "original_id": "2073521617146438093",
+      "text": "Happy Fourth of July! We want to expand the plugin interface of Hermes Agent so that many developers who have PRs waiting for very long periods can implement stable changes that they can share and publish without having to worry about getting their feature etc merged",
+      "likes": 576,
+      "retweets": 38,
+      "replies": 47,
+      "views": 79438
+    },
+    {
+      "type": "retweet",
+      "retweeted_at": "Sat Jul 04 13:56:26 +0000 2026",
+      "original_author": "@witcheer",
+      "original_id": "2073007307617599926",
+      "text": "I'm interested in how you're all running Hermes day to day. drop your setup below, I'm mapping what the community reaches for. I'm mostly curious about: model: your daily driver, plus MoA or a local model if you run one; memory: built-in, an Obsidian vault, or another layer",
+      "likes": 1041,
+      "retweets": 63,
+      "replies": 257,
+      "views": 107374
+    },
+    {
+      "type": "retweet",
+      "retweeted_at": "Sat Jul 04 01:44:47 +0000 2026",
+      "original_author": "@Teknium",
+      "original_id": "2073201424054562859",
+      "text": "Hermes Agent is built for sovereignty and constructing your AI stack how you want and need it to be. No vendor lockins, no model limitations, and most importantly, your IP is built through the self improvement loop, automatically. Hermes sets you free 🪽",
+      "likes": 1764,
+      "retweets": 135,
+      "replies": 76,
+      "views": 141740
+    }
+  ]
+}

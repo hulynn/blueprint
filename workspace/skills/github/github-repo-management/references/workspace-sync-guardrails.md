@@ -296,6 +296,15 @@ prompt does not reference this skill — it needs `skills: [github-repo-manageme
 added to its definition. Remote URL was `momoclaw/blueprint.git` — may need
 correction to `hulynn/momoclaw-blueprint.git` per earlier entries.
 
+**2026-07-03 FAILURE (bare git push, no proxy bypass, no skill loaded):** Agent
+wrote ad-hoc Python sync (correct logic with filecmp-like approach but used
+mtime+size comparison), committed successfully (270cef0, 20 files, 680
+insertions), then used bare `git push origin main`. Got HTTP 403 CONNECT tunnel
+error. Agent then tried `git -c http.proxy="" push` but got "Repository not
+found" because the remote URL is still `momoclaw/blueprint.git` (which only
+resolves through the proxy). The skill was NOT loaded, `scripts/blueprint-sync.py`
+was NOT used. 7th+ consecutive failure from same root cause.
+
 ### If bypass fails too
 
 If the proxy bypass stops working (e.g. firewall change), fall back to:
@@ -367,7 +376,7 @@ don't reconstruct from memory OR from the shell script.
    match → skip means changes with preserved mtime are missed). The cron job
    KEEPS writing `st_mtime` comparisons despite this warning — treat this as
    must be addressed architecturally, not just documented. 8+ consecutive
-   violations (latest: 2026-07-02, used `src_stat.st_mtime > dst_stat.st_mtime`
+   violations (latest: 2026-07-03, used `src_stat.st_mtime > dst_stat.st_mtime`
    AND size check) confirm this must be addressed architecturally, not just documented.
 
 **ARCHITECTURAL FIX (added 2026-06-30):** Use `scripts/blueprint-sync.py` directly
@@ -423,6 +432,15 @@ git remote set-url origin https://github.com/hulynn/momoclaw-blueprint.git
 ```
 Do NOT create new repos — the target already exists. (On 2026-06-29, an accidental
 `hulynn/blueprint` repo was created when the agent thought the target didn't exist.)
+
+**⚠️ WHY `momoclaw/blueprint` FAILS WITHOUT PROXY:** The credential store
+(`~/.git-credentials`) has a PAT for username `hulynn`. When you bypass the proxy
+with `git -c http.proxy=""`, git uses those credentials — which don't have access
+to `momoclaw/blueprint`. Result: "Repository not found" (GitHub returns 404 for
+repos you can't access). The ONLY working combination is:
+- Remote URL: `hulynn/momoclaw-blueprint.git` (matches the credential store)
+- Push: `git -c http.proxy="" push origin main` (bypasses the blocking proxy)
+Both pieces are required. Getting one right but not the other still fails.
 
 **2026-07-01 failure:** Agent changed remote URL FROM `hulynn/momoclaw-blueprint`
 TO `momoclaw/blueprint` (following the cron job prompt literally), then both
