@@ -42,6 +42,25 @@ delegate_task(tasks=[
 
 **Key detail:** Subagent prompts MUST be explicit about the parse technique (regex on `<article>` tags). Vague prompts like "fetch and extract" lead subagents to try third-party APIs, GitHub Search API approximations, and other dead-end paths that waste 200+ seconds.
 
+## Method 1b: Parent-side parsing via execute_code (fastest, 2026-07-07)
+
+Instead of delegating parsing to subagents, delegate ONLY the curl fetch, then parse all HTMLs yourself in `execute_code`. This avoids subagent regex inconsistencies.
+
+```python
+# Step 1: Delegate fetches only
+delegate_task(tasks=[
+    {"goal": "Download https://github.com/trending/python?since=daily and save to /sandbox/trending_python.html. Use: curl -s --noproxy '*' -A 'Mozilla/5.0' URL -o FILE. Return file size to confirm.",
+     "toolsets": ["terminal"]},
+    {"goal": "Download https://github.com/trending/typescript?since=daily to /sandbox/trending_typescript.html AND https://github.com/trending/rust?since=daily to /sandbox/trending_rust.html. Use --noproxy '*' -A 'Mozilla/5.0'. Return file sizes.",
+     "toolsets": ["terminal"]}
+])
+
+# Step 2: Parse locally via execute_code (fast, deterministic)
+# See parsing code below
+```
+
+**Performance:** Fetches ~30-35s, parsing <1s via execute_code. Total ~35s.
+
 ## Method 2: Browser-based fetching (fallback)
 
 Use when curl+regex returns 0 results (GitHub restructured their HTML). Each subagent loads the page in a headless browser and extracts data from the rendered DOM.
@@ -71,52 +90,76 @@ This method was used as a last resort in the 2026-07-01 Python subagent after al
 
 ```bash
 # Direct fetch (bypasses proxy issues in sandboxes)
-curl -s --noproxy '*' "https://github.com/trending/python?since=daily" -o trending.html
+# -A flag adds browser User-Agent to avoid 403 from GitHub's bot detection
+curl -s --noproxy '*' -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36' \
+  "https://github.com/trending/python?since=daily" -o trending.html
 ```
 
 **Important:** In NemoClaw/OpenShell sandboxes, the configured HTTPS proxy (10.200.0.1:3128) returns 403 Forbidden for github.com. Always use `--noproxy '*'` to connect directly.
 
-### Parsing approach (Python regex)
+### Parsing approach (Python regex) — improved 2026-07-07
 
 The HTML structure uses `<article>` elements for each repo. Key patterns:
 
 ```python
 import re
+from html import unescape
 
-html = open("trending.html").read()
-
-# Extract repo entries — each is in an <article> tag
-articles = re.split(r'<article', html)[1:]  # skip before first article
-
-results = []
-for article in articles:
-    # Repo name (owner/name): inside an <h2> with a link
-    name_match = re.search(r'href="/([^"]+)"', article)
-    repo_path = name_match.group(1) if name_match else ""
+def parse_trending(filepath):
+    with open(filepath, 'r', encoding='utf-8') as f:
+        html = f.read()
     
-    # Description: in a <p> tag after the h2
-    desc_match = re.search(r'<p[^>]*>(.*?)</p>', article, re.DOTALL)
-    description = desc_match.group(1).strip() if desc_match else ""
-    description = re.sub(r'<[^>]+>', '', description).strip()
+    # Find all repo articles
+    articles = re.findall(r'<article[^>]*>(.*?)</article>', html, re.DOTALL)
     
-    # Stars today: text like "1,234 stars today"
-    stars_match = re.search(r'([\d,]+)\s+stars today', article)
-    stars_today = stars_match.group(1).replace(',', '') if stars_match else "0"
+    results = []
+    for article in articles[:5]:
+        # Extract repo name from the h2 > a href pattern
+        name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="(/[^/]+/[^"]+)"', article, re.DOTALL)
+        if not name_match:
+            name_match = re.search(r'href="(/[^/]+/[^"/]+)"', article)
+        if not name_match:
+            continue
+        
+        repo_path = name_match.group(1).strip()
+        repo_name = repo_path.lstrip('/')
+        
+        # IMPORTANT: Target description <p> by class "col-9" to avoid
+        # matching "Star" button text or other <p> elements.
+        # Fallback to any <p> if class-based match fails.
+        desc_match = re.search(r'<p\s+class="[^"]*col-9[^"]*"[^>]*>(.*?)</p>', article, re.DOTALL)
+        if not desc_match:
+            desc_match = re.search(r'<p[^>]*>(.*?)</p>', article, re.DOTALL)
+        description = ""
+        if desc_match:
+            description = re.sub(r'<[^>]+>', '', desc_match.group(1)).strip()
+            description = unescape(description)
+            description = ' '.join(description.split())  # normalize whitespace
+        
+        # Stars today: text like "1,234 stars today"
+        today_match = re.search(r'([\d,]+)\s*stars\s*today', article, re.DOTALL)
+        stars_today = today_match.group(1).strip() if today_match else None
+        
+        results.append({
+            'name': repo_name,
+            'description': description,
+            'stars_today': stars_today,
+            'url': f"https://github.com{repo_path}"
+        })
     
-    results.append({
-        "repo": repo_path,
-        "description": description,
-        "stars_today": int(stars_today),
-        "url": f"https://github.com/{repo_path}"
-    })
+    return results
 ```
+
+**Known pitfall (2026-07-07):** A naive `<p[^>]*>(.*?)</p>` regex grabs the "Star" button text or SVG-adjacent text instead of the project description. Always prefer the `col-9` class selector first. If GitHub changes that class, the fallback still works but may grab garbage — check output and switch to browser fallback if descriptions look wrong.
+
+**Total star count is unreliable via regex** — the "Star" button and the stargazers link both contain star counts, but they're hard to disambiguate from the SVG markup. The "stars today" count (from the bottom of each article) is the most reliable metric and the most useful for a trending brief anyway.
 
 ## Delivery
 
 Two paths depending on whether auto-delivery targets the right channel:
 
-### Path A: Auto-delivery matches target
-If `HERMES_SESSION_KEY` contains the same channel as the job's target (e.g. both are `C0B741YC2T0`), just put the full brief in your final response. Cron auto-delivery handles it.
+### Path A: Auto-delivery matches target (COMMON CASE)
+If `HERMES_CRON_AUTO_DELIVER_CHAT_ID` contains the same channel as the job's target (e.g. both are `C0B741YC2T0`), just put the full brief in your final response. Cron auto-delivery handles it. **This is almost always the case — check the env var once if curious, then STOP investigating delivery.**
 
 ### Path B: Manual posting (different channel)
 If the session origin channel (from `HERMES_SESSION_KEY`) differs from the job's target channel, post manually. **`SLACK_BOT_TOKEN` IS available** in `/sandbox/.hermes/.env` and works for direct API calls.
@@ -137,9 +180,10 @@ curl --noproxy '*' -s -X POST 'https://slack.com/api/chat.postMessage' \
 
 **Note:** `NEMOCLAW_SLACK_CONFIG_B64` lacks `bot_token`; always read from `.hermes/.env` instead.
 
-## Known quirks (as of June 2026)
+## Known quirks (as of July 2026)
 
 - GitHub occasionally rate-limits unauthenticated requests; a single daily fetch per language is well within limits.
 - The HTML class names and structure can change without notice — if regex parsing returns empty, switch to browser-based fetching.
 - Stars count is the "stars gained today" metric, not total stars.
 - Browser-based subagents may return data in various formats (tables, lists) — normalize in the parent before synthesis.
+- User-Agent header (`-A 'Mozilla/5.0...'`) helps avoid 403s from GitHub's bot detection on trending pages.

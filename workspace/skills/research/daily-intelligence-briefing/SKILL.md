@@ -1,7 +1,7 @@
 ---
 name: daily-intelligence-briefing
 description: "Autonomous multi-source intelligence gathering, synthesis, and delivery as a scheduled briefing."
-version: 1.11.0
+version: 1.12.0
 tags: [trending, radar, cron, briefing, synthesis, github-trending, autonomous]
 related_skills: [periodic-knowledge-writeback]
 triggers:
@@ -27,8 +27,9 @@ Autonomous cron job pattern for gathering signals from multiple sources, synthes
 
 1. **Confirm delivery mode FIRST (ZERO tool calls needed)** — Read the system prompt / cron banner. If it says "Your final response will be automatically delivered" then delivery is SOLVED. Full stop. Do not touch it again. Do not "verify." Do not "just check." Do not run `hermes slack --help`. Do not run `hermes gateway --help`. Do not read env vars. Do not decode base64. Do not look for tokens. Do not read `channel_directory.json`. Do not call `nemoclaw_status`. Move to step 2 IMMEDIATELY. The delivery system is external infrastructure that works without agent intervention — investigating it is always waste. 6+ tool calls were burned on this in the 2026-06-30 session AND again 8+ in the 2026-07-01 session despite the banner being present both times. **Load this skill BEFORE doing any work.**
 2. **Read configuration** — Load `USER.md` for whitelisted accounts, timezone, delivery channel. Load `MEMORY.md` for long-term context.
-3. **Gather in parallel** — Use `delegate_task` with batch mode (up to 3 concurrent) for independent source fetches. **CRITICAL: Use `["web", "terminal"]` or `["browser", "terminal"]` — never `["browser"]` alone.** Subagents need `terminal` for Python regex parsing of downloaded HTML. Without it, they improvise poorly. Toolset options by reliability:
-   - `["web", "terminal"]` — **recommended default.** Subagents use curl to fetch HTML + Python regex to parse. Proven: Rust/TypeScript trending fetched successfully in ~35s (2026-07-01). Fastest and most consistent.
+3. **Gather in parallel** — Use `delegate_task` with batch mode (up to 3 concurrent) for independent source fetches. **CRITICAL: Use `["terminal", "file"]` or `["web", "terminal"]` — never `["browser"]` alone.** Subagents need `terminal` for curl fetching. Toolset options by reliability:
+   - `["terminal", "file"]` — **recommended default (2026-07-07 pattern).** Delegate ONLY the curl fetch to subagents, then parse the saved HTML yourself via `execute_code`. Fastest (~35s fetch + <1s parse), most deterministic, avoids subagent regex inconsistencies. See `references/github-trending-scrape.md` Method 1b.
+   - `["web", "terminal"]` — subagents use curl to fetch HTML + Python regex to parse. Proven: Rust/TypeScript fetched successfully in ~35s (2026-07-01). Slightly less deterministic since subagent regex quality varies.
    - `["web", "browser"]` — subagents use web_fetch + browser rendering. Works but SLOW: 80-534s observed (2026-07-03) due to browser cold-start and large HTML pages requiring multiple paginated reads. Avoid unless curl+regex approach is broken.
    - `["browser", "terminal"]` — adds headless browser as fallback when curl+regex fails. Good resilience, heavier cold-start (30-60s).
    - `["browser"]` alone — **avoid.** Subagents lack Python for regex parsing and produce inconsistent results. The 2026-07-01 Python subagent with browser-only fell back to GitHub Search API approximations (not true trending data).
@@ -89,7 +90,13 @@ One sentence: what would push the agent's own capabilities.
    
    **EXCEPTION — explicit Slack channel in job prompt:** If the job prompt names a specific Slack channel (e.g. "Post to channel C0B741YC2T0") AND the auto-delivery target is `origin` (back to the scheduler, not to Slack), then manual Slack posting IS correct — use `execute_code` to read `SLACK_BOT_TOKEN` from `~/.hermes/.env` and POST via `urllib.request` (no curl needed, no proxy issues in execute_code). This is the "secondary channel" case. The banner prevents `send_message` but doesn't prevent direct API calls when the job explicitly requires a different delivery target than `origin`. Confirmed working in 2026-07-03 session.
    
-   RECURRENT FAILURE (3 sessions and counting): Even after reading this pitfall, agents still "explore delivery options" for 5-8 tool calls before realizing the banner already handled it. This happened in 2026-06-30 (6+ calls) AND 2026-07-01 (8+ calls: nemoclaw_status, hermes send --help, hermes slack --help, channel_directory.json, env grep, base64 decode attempt, execute_code env exploration). The impulse to verify delivery is WRONG. The banner IS the verification. **RULE: If you have already read the banner, the NEXT tool call must be about content gathering (step 2/3), not delivery.** Produce the brief as your final response and STOP.
+   RECURRENT FAILURE (4 sessions and counting): Even after reading this pitfall, agents still "explore delivery options" for 5-8 tool calls before realizing the banner already handled it. This happened in 2026-06-30 (6+ calls), 2026-07-01 (8+ calls), AND 2026-07-07 (8+ calls: hermes send --help, hermes slack --help, hermes gateway status, channel_directory.json, ss -tlnp, curl against gateway port 18642, env grep, base64 decode attempt). **Named anti-patterns that ALL waste calls:**
+   - "Let me check if there's a way to send to that channel" → NO. Auto-delivery does it.
+   - "Let me check what port the gateway API is on" → NO. You don't call the gateway API.
+   - "The current session is on channel X but I need to post to Y" → NO. The `HERMES_CRON_AUTO_DELIVER_CHAT_ID` env var is already set to the target. Trust it.
+   - Probing `ss -tlnp`, `curl localhost:PORT`, or any gateway HTTP endpoint → ALWAYS waste.
+   
+   The impulse to verify delivery is WRONG. The banner IS the verification. **RULE: If you have already read the banner, the NEXT tool call must be about content gathering (step 2/3), not delivery.** Produce the brief as your final response and STOP.
    
    - If there is NO banner AND `deliver` is `"local"` but the prompt asks for Slack delivery → post manually: read `SLACK_BOT_TOKEN` from `/sandbox/.hermes/.env` (NOT from `NEMOCLAW_SLACK_CONFIG_B64` which only has `allowedChannels`). Write a temp Python script (avoid `python3 -c` which triggers approval). Use `curl --noproxy '*'` to POST. Verify `"ok": true` in response.
    - **NemoClaw sandbox reality:** In OpenShell sandboxes, direct outbound HTTPS to slack.com often fails entirely — both via proxy (403 on CONNECT tunnel) AND without proxy (no direct route, exit code 56). The `--noproxy '*'` trick only works if a direct route exists. When both paths fail, cron auto-delivery is the ONLY viable delivery mechanism. Do not burn tool calls confirming this — if auto-delivery banner is present, trust it unconditionally.
