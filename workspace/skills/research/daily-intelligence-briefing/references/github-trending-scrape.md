@@ -61,6 +61,8 @@ delegate_task(tasks=[
 
 **Performance:** Fetches ~30-35s, parsing <1s via execute_code. Total ~35s.
 
+**Important:** Do NOT use `hermes_tools.write_file()` inside `execute_code` for persisting the memory file — relative paths resolve to the execute_code temp sandbox, not the agent's working directory. Use the top-level `write_file` tool call after `execute_code` returns the parsed data. Or use absolute paths like `/sandbox/.hermes/memories/2026-07-08.md`.
+
 ## Method 2: Browser-based fetching (fallback)
 
 Use when curl+regex returns 0 results (GitHub restructured their HTML). Each subagent loads the page in a headless browser and extracts data from the rendered DOM.

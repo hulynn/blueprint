@@ -505,7 +505,7 @@ for g in json.load(sys.stdin):
 
 **⚠️ CRON JOB MUST HAVE `skills: ["github-repo-management"]` IN ITS DEFINITION.**
 Without this, the agent re-implements sync from scratch every run and fails on push.
-This has happened on 2026-06-24, 06-25, 06-26, 07-01, 07-02, 07-03, AND 07-06. If you are
+This has happened on 2026-06-24, 06-25, 06-26, 07-01, 07-02, 07-03, 07-06, AND 07-07. If you are
 reading this because you loaded the skill manually — good, now use the script below.
 If you're the guardian and seeing push failures — add the skill to the cron job definition.
 
@@ -562,12 +562,16 @@ The sandbox proxy (10.200.0.1:3128) blocks CONNECT tunnels to github.com.
 Every bare `git push` WILL fail with HTTP 403. This has been confirmed on
 EVERY sync run since 2026-06-19 (8+ consecutive failures before the fix was
 applied). SSH is also blocked (no key). The proxy bypass is the ONLY path.
-**The cron job has failed to push on 2026-07-01, 07-03, AND 07-06 because it forgot this again.**
+**The cron job has failed to push on 2026-07-01, 07-03, 07-06, AND 07-07 because it forgot this again.**
 **PATTERN: The daily-blueprint-sync cron job re-implements sync inline every time
 instead of loading this skill and running the script. This is wrong. The correct
 action for ANY agent running the blueprint sync cron is: load this skill → run
 `python3 ~/.hermes/skills/github/github-repo-management/scripts/blueprint-sync.py`
 → done. Nothing else.**
+**ROOT CAUSE: The cron job definition does NOT include `skills: ["github-repo-management"]`
+in its configuration. Without it, the agent never sees this section and re-invents
+sync from scratch every run. The guardian must add the skill to the cron job definition
+or the agent must self-load it at the top of every blueprint-sync run.**
 
 ---
 

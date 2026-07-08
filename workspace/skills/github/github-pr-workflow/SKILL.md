@@ -19,6 +19,7 @@ Complete guide for managing the PR lifecycle. Each section shows the `gh` way fi
 
 - Authenticated with GitHub (see `github-auth` skill)
 - Inside a git repository with a GitHub remote
+- **NemoClaw/OpenShell sandboxes:** Verify network egress before starting. Both git fetch and GitHub API may be blocked by the HTTPS proxy (403 on CONNECT tunnel). Run `git fetch --dry-run` as a smoke test. If it fails, the entire PR workflow is blocked — halt and notify rather than waste time on workarounds. See `autonomous-upstream-contribution` skill for the full preflight protocol.
 
 ### Quick Auth Detection
 

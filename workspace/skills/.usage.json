@@ -1,28 +1,41 @@
 {
+  "autonomous-upstream-contribution": {
+    "archived_at": null,
+    "created_at": "2026-07-08T01:33:05.829828+00:00",
+    "created_by": "agent",
+    "last_patched_at": "2026-07-08T01:33:26.598003+00:00",
+    "last_used_at": null,
+    "last_viewed_at": null,
+    "patch_count": 1,
+    "pinned": false,
+    "state": "active",
+    "use_count": 0,
+    "view_count": 0
+  },
   "daily-intelligence-briefing": {
     "archived_at": null,
     "created_at": "2026-06-05T00:49:56.636206+00:00",
     "created_by": "agent",
-    "last_patched_at": "2026-07-07T00:51:40.938496+00:00",
-    "last_used_at": "2026-07-07T00:50:42.623439+00:00",
-    "last_viewed_at": "2026-07-07T00:50:42.620439+00:00",
-    "patch_count": 66,
+    "last_patched_at": "2026-07-08T00:49:15.377209+00:00",
+    "last_used_at": "2026-07-08T01:32:21.228663+00:00",
+    "last_viewed_at": "2026-07-08T01:32:21.225322+00:00",
+    "patch_count": 69,
     "pinned": false,
     "state": "active",
-    "use_count": 37,
-    "view_count": 37
+    "use_count": 40,
+    "view_count": 40
   },
   "periodic-knowledge-writeback": {
     "archived_at": null,
     "created_at": "2026-06-15T03:37:16.368624+00:00",
     "created_by": "agent",
     "last_patched_at": "2026-06-15T15:40:46.086941+00:00",
-    "last_used_at": "2026-07-07T01:41:09.184552+00:00",
-    "last_viewed_at": "2026-07-07T01:41:09.181172+00:00",
+    "last_used_at": "2026-07-08T01:48:10.502905+00:00",
+    "last_viewed_at": "2026-07-08T01:48:10.500016+00:00",
     "patch_count": 3,
     "pinned": false,
     "state": "active",
-    "use_count": 138,
-    "view_count": 138
+    "use_count": 145,
+    "view_count": 145
   }
 }

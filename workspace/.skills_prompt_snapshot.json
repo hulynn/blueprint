@@ -145,6 +145,10 @@
       1778925537000000000,
       8709
     ],
+    "github/autonomous-upstream-contribution/SKILL.md": [
+      1783474385827309603,
+      5789
+    ],
     "github/codebase-inspection/SKILL.md": [
       1778925537000000000,
       3628
@@ -162,12 +166,12 @@
       9265
     ],
     "github/github-pr-workflow/SKILL.md": [
-      1778925537000000000,
-      9985
+      1783474416719293371,
+      10376
     ],
     "github/github-repo-management/SKILL.md": [
-      1783304324343635068,
-      17545
+      1783390716437295022,
+      17895
     ],
     "mcp/native-mcp/SKILL.md": [
       1778925537000000000,
@@ -282,8 +286,8 @@
       5111
     ],
     "research/daily-intelligence-briefing/SKILL.md": [
-      1783385500936606323,
-      13552
+      1783471747816108515,
+      14808
     ],
     "research/llm-wiki/SKILL.md": [
       1778925537000000000,
@@ -1057,6 +1061,19 @@
         "macos",
         "windows"
       ],
+      "conditions": {
+        "fallback_for_toolsets": [],
+        "requires_toolsets": [],
+        "fallback_for_tools": [],
+        "requires_tools": []
+      }
+    },
+    {
+      "skill_name": "autonomous-upstream-contribution",
+      "category": "github",
+      "frontmatter_name": "autonomous-upstream-contribution",
+      "description": "Scheduled autonomous PRs to upstream repos: preflight gat...",
+      "platforms": [],
       "conditions": {
         "fallback_for_toolsets": [],
         "requires_toolsets": [],
