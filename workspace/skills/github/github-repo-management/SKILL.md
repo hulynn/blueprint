@@ -7,7 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [GitHub, Repositories, Git, Releases, Secrets, Configuration]
+    tags: [GitHub, Repositories, Git, Releases, Secrets, Configuration, blueprint-sync, workspace-sync, rsync]
     related_skills: [github-auth, github-pr-workflow, github-issues]
 ---
 
@@ -503,9 +503,15 @@ for g in json.load(sys.stdin):
 
 ## 11. Workspace → Public Repo Sync (Automated Mirroring)
 
+**🚨 GUARDIAN ACTION REQUIRED (unresolved since 2026-06-24):**
+The `daily-blueprint-sync` cron job MUST be updated to include
+`skills: ["github-repo-management"]`. Without it, the agent cannot see this
+section and re-implements sync from scratch every run, failing at push.
+Run: `hermes cron update <job_id> --skills github-repo-management`
+
 **⚠️ CRON JOB MUST HAVE `skills: ["github-repo-management"]` IN ITS DEFINITION.**
 Without this, the agent re-implements sync from scratch every run and fails on push.
-This has happened on 2026-06-24, 06-25, 06-26, 07-01, 07-02, 07-03, 07-06, AND 07-07. If you are
+This has happened on 2026-06-24, 06-25, 06-26, 07-01, 07-02, 07-03, 07-06, 07-07, AND 07-08. If you are
 reading this because you loaded the skill manually — good, now use the script below.
 If you're the guardian and seeing push failures — add the skill to the cron job definition.
 
@@ -562,7 +568,11 @@ The sandbox proxy (10.200.0.1:3128) blocks CONNECT tunnels to github.com.
 Every bare `git push` WILL fail with HTTP 403. This has been confirmed on
 EVERY sync run since 2026-06-19 (8+ consecutive failures before the fix was
 applied). SSH is also blocked (no key). The proxy bypass is the ONLY path.
-**The cron job has failed to push on 2026-07-01, 07-03, 07-06, AND 07-07 because it forgot this again.**
+**The cron job has failed to push on 2026-07-01, 07-03, 07-06, 07-07, AND 07-08 because it forgot this again.**
+**ADDITIONAL 07-08 FAILURE MODE: The inline Python also synced directories that
+blueprint-sync.py's expanded EXCLUDE_DIRS would have skipped (platforms, hooks,
+bin, skins, profiles, workspace). This leads to committed garbage that must later
+be cleaned up. Always use blueprint-sync.py.**
 **PATTERN: The daily-blueprint-sync cron job re-implements sync inline every time
 instead of loading this skill and running the script. This is wrong. The correct
 action for ANY agent running the blueprint sync cron is: load this skill → run

@@ -1,52 +1,63 @@
-import re
 import subprocess
+import re
 import json
 
 def fetch_trending(language):
     url = f"https://github.com/trending/{language}?since=daily"
-    result = subprocess.run(["curl", "-s", url], capture_output=True, text=True)
+    result = subprocess.run(
+        ["curl", "-s", "--noproxy", "*", "-A", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36", url],
+        capture_output=True, text=True
+    )
     html = result.stdout
     
-    articles = re.findall(r'<article class="Box-row.*?">(.*?)</article>', html, re.DOTALL)
-    if not articles:
-        articles = re.findall(r'<article class="Box-row">(.*?)</article>', html, re.DOTALL)
+    # Split by article tags
+    articles = re.split(r'<article class="Box-row">', html)
+    if len(articles) <= 1:
+        articles = re.split(r'<article class=', html)
     
     repos = []
-    for art in articles[:5]:
-        name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="/([^"]+)"', art, re.DOTALL)
-        repo_name = name_match.group(1).strip() if name_match else 'unknown'
+    for article in articles[1:]:
+        # Get repo name from h2 link
+        name_match = re.search(r'<h2[^>]*>.*?<a[^>]*href="/([^"]+)"', article, re.DOTALL)
+        if not name_match:
+            name_match = re.search(r'href="/([^"]+)"', article)
         
-        desc_match = re.search(r'<p class="col-9[^"]*"[^>]*>(.*?)</p>', art, re.DOTALL)
-        desc = ''
-        if desc_match:
-            desc = re.sub(r'<[^>]+>', '', desc_match.group(1)).strip()
-        
-        stars_match = re.search(r'/stargazers"[^>]*>\s*([\d,]+)\s*</a>', art, re.DOTALL)
-        if not stars_match:
-            stars_match = re.search(r'stargazers.*?>([\d,]+)</a>', art, re.DOTALL)
-        stars = stars_match.group(1).strip() if stars_match else ''
-        
-        forks_match = re.search(r'/forks"[^>]*>\s*([\d,]+)\s*</a>', art, re.DOTALL)
-        if not forks_match:
-            forks_match = re.search(r'/members"[^>]*>\s*([\d,]+)\s*</a>', art, re.DOTALL)
-        forks = forks_match.group(1).strip() if forks_match else ''
-        
-        today_match = re.search(r'([\d,]+)\s*stars today', art)
-        today = today_match.group(1).strip() if today_match else ''
-        
-        repos.append({
-            "name": repo_name,
-            "description": desc,
-            "stars": stars,
-            "forks": forks,
-            "stars_today": today
-        })
+        if name_match:
+            repo_name = name_match.group(1).strip()
+            if '/' in repo_name and not repo_name.startswith('topics/') and repo_name.count('/') == 1:
+                # Get description
+                desc_match = re.search(r'<p class="col-9[^"]*"[^>]*>(.*?)</p>', article, re.DOTALL)
+                desc = ''
+                if desc_match:
+                    desc = re.sub(r'<[^>]+>', '', desc_match.group(1)).strip()
+                
+                # Get stars today
+                stars_today_match = re.search(r'([\d,]+)\s*stars today', article)
+                stars_today = stars_today_match.group(1) if stars_today_match else 'N/A'
+                
+                repos.append({
+                    'name': repo_name,
+                    'url': f'https://github.com/{repo_name}',
+                    'description': desc,
+                    'stars_today': stars_today,
+                    'language': language.capitalize()
+                })
     
-    return repos
+    return repos[:5]
 
-results = {}
-for lang in ["python", "typescript", "rust"]:
-    print(f"Fetching {lang}...")
-    results[lang] = fetch_trending(lang)
+all_repos = []
+for lang in ['python', 'typescript', 'rust']:
+    repos = fetch_trending(lang)
+    all_repos.extend(repos)
+    print(f"\n=== {lang.upper()} TRENDING ===")
+    for r in repos[:5]:
+        print(f"  {r['name']} | {r['stars_today']} stars today")
+        print(f"    {r['description'][:150]}")
+        print()
 
-print("\n" + json.dumps(results, indent=2))
+# Save JSON
+with open('/sandbox/.hermes/trending.json', 'w') as f:
+    json.dump(all_repos, f, indent=2)
+
+print(f"\nTotal repos found: {len(all_repos)}")
+print("Saved to /sandbox/.hermes/trending.json")

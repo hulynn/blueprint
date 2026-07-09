@@ -12,25 +12,7 @@ if not token:
     exit(1)
 
 channel = "C0B741YC2T0"
-text = (
-    "\U0001f52d *Daily Trending Radar \u2014 2026-06-18*\n"
-    "\n"
-    "*Trend brief*\n"
-    "1. *karpathy/school-of-ai* (Python, +1,285\u2b50) \u2014 New \"School of AI\" YouTube repo exploded overnight; massive demand for foundational AI education.\n"
-    "2. *microsoft/RD-Agent* (Python, +585\u2b50) \u2014 R&D automation for data-driven AI; Microsoft deepening agentic research tooling (2nd day trending).\n"
-    "3. *jj-vcs/jj* (Rust, +287\u2b50) \u2014 Git-compatible VCS reimagined; 3rd consecutive day trending, devs hungry for simpler version control.\n"
-    "4. *modelcontextprotocol/typescript-sdk* (TS, +165\u2b50) \u2014 Official MCP TypeScript SDK; ecosystem solidifying around the protocol standard.\n"
-    "5. *nickel-lang/nickel* (Rust, +217\u2b50) \u2014 Config language with contracts & types; new entrant, 7% of total stars in one day.\n"
-    "\n"
-    "*Builder signal*\n"
-    "_(No whitelisted accounts in USER.md yet \u2014 add handles to enable.)_\n"
-    "\n"
-    "*Learning route*\n"
-    "Explore the MCP TypeScript SDK \u2014 understanding its type system and transport layer directly improves agent integration capabilities.\n"
-    "\n"
-    "*Growth task*\n"
-    "Build a GitHub Events API poller for configurable user handles so builder-signal auto-populates once accounts are added."
-)
+text = "\u2600\ufe0f *Daily Trending Radar \u2014 2026-07-09*\n\n*Trend brief*\n1. *Zackriya-Solutions/meetily* (Rust, +1,225\u2b50) \u2014 Privacy-first AI meeting assistant: Parakeet/Whisper live transcription + Ollama summarization, 100% local.\n2. *bradautomates/claude-video* (Python, +951\u2b50) \u2014 Give Claude vision over any video: downloads, extracts frames, transcribes, hands it all to Claude.\n3. *ogulcancelik/herdr* (Rust, +848\u2b50) \u2014 Agent multiplexer that lives in your terminal; orchestrate multiple AI agents from one CLI.\n4. *ruvnet/RuView* (Rust, +799\u2b50) \u2014 WiFi signals \u2192 real-time spatial intelligence and vital sign monitoring, no cameras needed.\n5. *kyutai-labs/pocket-tts* (Python, +655\u2b50) \u2014 TTS small enough to run on CPU; on-device voice synthesis.\n\n*Builder signal*\n\u2022 Rust dominates today (3/5 repos). The Rust agent-infra niche is maturing \u2014 herdr + meetily both solve \"orchestrate AI locally.\"\n\u2022 Local/privacy-first AI is _the_ theme: meetily, pocket-tts, RuView all avoid cloud.\n\u2022 Claude-ecosystem tooling (claude-video) signals strong demand for multimodal Claude wrappers.\n\n*Learning route*\nStudy herdr's agent-multiplexer architecture \u2014 understanding how it serializes and routes multiple agent streams in a terminal informs our own multi-agent orchestration.\n\n*Growth task*\nImplement a lightweight GitHub Events API poller so future radars auto-detect activity by whitelisted accounts, filling the Builder Signal gap."
 
 data = json.dumps({"channel": channel, "text": text}).encode()
 req = urllib.request.Request(
