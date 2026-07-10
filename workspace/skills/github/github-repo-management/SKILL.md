@@ -509,9 +509,13 @@ The `daily-blueprint-sync` cron job MUST be updated to include
 section and re-implements sync from scratch every run, failing at push.
 Run: `hermes cron update <job_id> --skills github-repo-management`
 
+**🚨 REPO DOES NOT EXIST (confirmed 2026-07-09):**
+`momoclaw/blueprint` returns 404 from GitHub API. The guardian must either
+create it or update the remote URL to an existing repo accessible by `hulynn`.
+
 **⚠️ CRON JOB MUST HAVE `skills: ["github-repo-management"]` IN ITS DEFINITION.**
 Without this, the agent re-implements sync from scratch every run and fails on push.
-This has happened on 2026-06-24, 06-25, 06-26, 07-01, 07-02, 07-03, 07-06, 07-07, AND 07-08. If you are
+This has happened on 2026-06-24, 06-25, 06-26, 07-01, 07-02, 07-03, 07-06, 07-07, 07-08, AND 07-09. If you are
 reading this because you loaded the skill manually — good, now use the script below.
 If you're the guardian and seeing push failures — add the skill to the cron job definition.
 
@@ -568,7 +572,22 @@ The sandbox proxy (10.200.0.1:3128) blocks CONNECT tunnels to github.com.
 Every bare `git push` WILL fail with HTTP 403. This has been confirmed on
 EVERY sync run since 2026-06-19 (8+ consecutive failures before the fix was
 applied). SSH is also blocked (no key). The proxy bypass is the ONLY path.
-**The cron job has failed to push on 2026-07-01, 07-03, 07-06, 07-07, AND 07-08 because it forgot this again.**
+
+**🚨 REPO DOES NOT EXIST (confirmed 2026-07-09):**
+Even with proxy bypass, `momoclaw/blueprint` returns 404 from the GitHub API.
+The stored credential authenticates as `hulynn` (not `momoclaw`), so creating
+the repo programmatically under `momoclaw` is impossible with the current token.
+**Guardian must manually create `momoclaw/blueprint` on GitHub and either:**
+1. Grant `hulynn` push access as a collaborator, OR
+2. Add a `momoclaw` PAT to `.git-credentials`
+
+Until this is done, ALL push attempts will fail regardless of proxy bypass.
+Once created, flush 7+ pending local commits with:
+```bash
+cd /sandbox/repos/blueprint && http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= git push origin main
+```
+
+**The cron job has failed to push on 2026-07-01, 07-03, 07-06, 07-07, 07-08, AND 07-09.**
 **ADDITIONAL 07-08 FAILURE MODE: The inline Python also synced directories that
 blueprint-sync.py's expanded EXCLUDE_DIRS would have skipped (platforms, hooks,
 bin, skins, profiles, workspace). This leads to committed garbage that must later

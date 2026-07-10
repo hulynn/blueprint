@@ -442,6 +442,16 @@ repos you can't access). The ONLY working combination is:
 - Push: `git -c http.proxy="" push origin main` (bypasses the blocking proxy)
 Both pieces are required. Getting one right but not the other still fails.
 
+**⚠️ UPDATE 2026-07-09: `momoclaw/blueprint` CONFIRMED NON-EXISTENT.**
+API check (`GET /repos/momoclaw/blueprint` with proxy bypass) returns 404.
+The `momoclaw` GitHub user exists (has 8 repos — all `.github.io` pages) but
+NO repo named `blueprint`. The `hulynn` token has `repo, workflow` scopes but
+cannot create repos under a different user account. **Guardian must create the
+repo manually** or update the remote to point to `hulynn/momoclaw-blueprint`
+(which may also not exist — verify). Until the target repo is created and
+accessible, ALL push attempts will fail regardless of proxy configuration.
+Local commits accumulate (7+ as of 2026-07-09).
+
 **2026-07-01 failure:** Agent changed remote URL FROM `hulynn/momoclaw-blueprint`
 TO `momoclaw/blueprint` (following the cron job prompt literally), then both
 failed with 403. The cron prompt says "momoclaw/blueprint" but the actual

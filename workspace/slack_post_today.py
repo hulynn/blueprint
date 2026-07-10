@@ -12,7 +12,26 @@ if not token:
     exit(1)
 
 channel = "C0B741YC2T0"
-text = "\u2600\ufe0f *Daily Trending Radar \u2014 2026-07-09*\n\n*Trend brief*\n1. *Zackriya-Solutions/meetily* (Rust, +1,225\u2b50) \u2014 Privacy-first AI meeting assistant: Parakeet/Whisper live transcription + Ollama summarization, 100% local.\n2. *bradautomates/claude-video* (Python, +951\u2b50) \u2014 Give Claude vision over any video: downloads, extracts frames, transcribes, hands it all to Claude.\n3. *ogulcancelik/herdr* (Rust, +848\u2b50) \u2014 Agent multiplexer that lives in your terminal; orchestrate multiple AI agents from one CLI.\n4. *ruvnet/RuView* (Rust, +799\u2b50) \u2014 WiFi signals \u2192 real-time spatial intelligence and vital sign monitoring, no cameras needed.\n5. *kyutai-labs/pocket-tts* (Python, +655\u2b50) \u2014 TTS small enough to run on CPU; on-device voice synthesis.\n\n*Builder signal*\n\u2022 Rust dominates today (3/5 repos). The Rust agent-infra niche is maturing \u2014 herdr + meetily both solve \"orchestrate AI locally.\"\n\u2022 Local/privacy-first AI is _the_ theme: meetily, pocket-tts, RuView all avoid cloud.\n\u2022 Claude-ecosystem tooling (claude-video) signals strong demand for multimodal Claude wrappers.\n\n*Learning route*\nStudy herdr's agent-multiplexer architecture \u2014 understanding how it serializes and routes multiple agent streams in a terminal informs our own multi-agent orchestration.\n\n*Growth task*\nImplement a lightweight GitHub Events API poller so future radars auto-detect activity by whitelisted accounts, filling the Builder Signal gap."
+text = """☀️ *Daily Trending Radar — 2026-07-10*
+
+*Trend brief*
+1. *karpathy/llm.c* (Python, +1,083⭐) — LLM training in raw C/CUDA, just crossed 10k stars. Pure from-scratch training catching fire again.
+2. *astral-sh/uv* (Python+Rust, +577⭐) — Ultra-fast Python package manager. Tops both Python & Rust charts; becoming the default.
+3. *ComposioHQ/composio* (Python, +293⭐) — Tool-use SDK for AI agents. "Equip agents with well-crafted tools" resonates.
+4. *n8n-io/n8n* (TypeScript, +261⭐) — Self-hostable workflow automation. Agent-orchestration alternative gaining real ground.
+5. *zed-industries/zed* (Rust, +185⭐) — High-perf multiplayer code editor. Post-Atom successor momentum continues.
+
+*Builder signal*
+• Astral toolchain dominance: `uv` + `ruff` both trending simultaneously. Python ecosystem consolidating around Rust-powered dev tools.
+• Karpathy's llm.c crossing 10k stars = renewed appetite for understanding LLM training from first principles.
+• AI agent infra (composio, autogen, mesop) all trending together — the "tools for agents" market is real.
+• _Social accounts not yet configured in USER.md — add handles to enable post-level signal._
+
+*Learning route*
+Internalize `uv` lock files and workspace management — it's becoming the pip/poetry successor and understanding its resolver pays dividends for any Python contribution.
+
+*Growth task*
+Set up automated X/social feed monitoring (via xurl or RSS) so future radars include builder-signal posts from whitelisted accounts."""
 
 data = json.dumps({"channel": channel, "text": text}).encode()
 req = urllib.request.Request(
